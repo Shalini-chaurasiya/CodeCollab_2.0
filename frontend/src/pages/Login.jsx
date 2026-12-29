@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import {
+    Link,
+    useNavigate,
+    useSearchParams
+} from "react-router-dom";
+
 import { motion } from "framer-motion";
 
 import {
@@ -14,11 +19,23 @@ import {
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout.jsx";
+import GoogleButton from "../components/GoogleButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
     const navigate = useNavigate();
     const { login } = useAuth();
+
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const linkGoogle = searchParams.get("linkGoogle");
+    const oauthError = new Map([
+        ["oauth_failed", "Google sign-in failed. Please try again."],
+        ["oauth_expired", "Google sign-in expired. Start again in this tab."],
+        ["oauth_cancelled", "Google sign-in was cancelled."],
+        ["unverified_email", "Choose a Google account with a verified email."],
+        ["existing_account", "Please use your original sign-in method."]
+    ]).get(searchParams.get("error"));
 
     const [formData, setFormData] = useState({
         email: "",
@@ -36,16 +53,21 @@ export default function Login() {
         });
 
         setError("");
+
+        if (searchParams.has("error")) {
+            setSearchParams({}, { replace: true });
+        }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         setError("");
+        if (!linkGoogle) setSearchParams({}, { replace: true });
         setLoading(true);
 
         try {
-            await login(formData);
+            await login(linkGoogle ? { ...formData, linkGoogle } : formData);
 
             navigate("/dashboard", { replace: true });
 
@@ -77,18 +99,10 @@ export default function Login() {
             {/* OAuth buttons */}
             <div className="grid grid-cols-2 gap-4">
 
-                <button
-                    type="button"
-                    disabled
-                    title="Google OAuth coming soon"
-                    className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    <span className="text-xl font-bold text-blue-400">
-                        G
-                    </span>
-                    Google
-                </button>
+                {/* Google OAuth */}
+                <GoogleButton />
 
+                {/* GitHub OAuth */}
                 <button
                     type="button"
                     disabled
@@ -101,7 +115,7 @@ export default function Login() {
             </div>
 
             <p className="mt-3 text-center text-xs text-slate-500">
-                Social sign-in coming soon
+                GitHub sign-in coming soon
             </p>
 
             {/* Divider */}
@@ -115,16 +129,24 @@ export default function Login() {
                 <div className="h-px flex-1 bg-white/10" />
             </div>
 
+            {linkGoogle && (
+                <div className="mb-5 rounded-xl bg-violet-500/10 p-4 text-sm">
+                    This email already has an account. Enter the same email and your
+                    CodeCollab password to link Google for future sign-ins.{" "}
+                    <Link className="underline" to="/login" replace>Sign in without linking</Link>
+                </div>
+            )}
+
             {/* Error message */}
-            {error && (
+            {(error || oauthError) && (
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     role="alert"
                     className="mb-5 flex items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400"
                 >
-                    <AlertCircle size={19} />
-                    {error}
+                    <AlertCircle size={19} className="shrink-0" />
+                    {error || oauthError}
                 </motion.div>
             )}
 
@@ -235,7 +257,7 @@ export default function Login() {
                         </>
                     ) : (
                         <>
-                            Sign In
+                            {linkGoogle ? "Link Google and sign in" : "Sign In"}
                             <ArrowRight size={19} />
                         </>
                     )}

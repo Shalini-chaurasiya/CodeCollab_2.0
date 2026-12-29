@@ -34,12 +34,16 @@ const userSchema = new mongoose.Schema(
         },
 
         googleId: {
-            type: String
-        },
+    type: String,
+    unique: true,
+    sparse: true
+},
 
-        githubId: {
-            type: String
-        },
+githubId: {
+    type: String,
+    unique: true,
+    sparse: true
+},
 
         bio: {
             type: String,
