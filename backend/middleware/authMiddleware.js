@@ -27,16 +27,17 @@ const authMiddleware = async (req, res, next) => {
         }
 
         const user = await User.findById(decoded.id)
-            .select("name email avatar bio provider createdAt");
+            .select("name email avatar bio provider createdAt sessionVersion");
 
-        if (!user) {
+        if (!user || (decoded.version ?? 0) !== user.sessionVersion) {
             return res.status(401).json({
                 success: false,
-                message: "User not found"
+                message: "Session expired. Please sign in again."
             });
         }
 
-        req.user = user;
+        req.user = user.toObject();
+        delete req.user.sessionVersion;
 
         next();
 

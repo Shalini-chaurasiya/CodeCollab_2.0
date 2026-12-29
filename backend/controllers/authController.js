@@ -58,7 +58,7 @@ export const register = async (req, res) => {
             password: hashedPassword
         });
 
-        generateToken(res, user._id);
+        generateToken(res, user);
 
         return res.status(201).json({
             success: true,
@@ -148,7 +148,7 @@ export const login = async (req, res) => {
             }
         }
         delete req.session.oauthLink;
-        generateToken(res, user._id);
+        generateToken(res, user);
 
         return res.status(200).json({
             success: true,
