@@ -1,6 +1,6 @@
 import generateToken from "../utils/generateToken.js";
 
-export const googleCallback = (req, res) => {
+export const oauthCallback = (req, res) => {
     try {
         const user = req.user;
 
@@ -10,7 +10,7 @@ export const googleCallback = (req, res) => {
             );
         }
 
-        // Generate our existing JWT cookie
+        // Generate CodeCollab JWT
         generateToken(res, user._id);
 
         // Redirect to frontend dashboard
@@ -19,7 +19,7 @@ export const googleCallback = (req, res) => {
         );
 
     } catch (error) {
-        console.error("Google OAuth error:", error);
+        console.error("OAuth callback failed:", error.message);
 
         return res.redirect(
             `${process.env.CLIENT_URL}/login?error=oauth_failed`

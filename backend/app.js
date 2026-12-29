@@ -12,7 +12,9 @@ const app = express();
 
 app.use(express.json());
 
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({
+    extended: true
+}));
 
 app.use(cookieParser());
 
@@ -23,16 +25,16 @@ app.use(
     })
 );
 
-if (!process.env.SESSION_SECRET?.trim()) {
-    throw new Error("Set SESSION_SECRET in backend/.env before starting the server");
-}
 
-// Temporary session for OAuth state verification
+// OAuth session configuration
 app.use(
     session({
         name: "oauth.sid",
+
         secret: process.env.SESSION_SECRET,
+
         resave: false,
+
         saveUninitialized: false,
 
         cookie: {
@@ -44,8 +46,10 @@ app.use(
     })
 );
 
+
 // Initialize Passport
 app.use(passport.initialize());
+
 
 // Health check
 app.get("/api/health", (req, res) => {
@@ -55,10 +59,13 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Existing authentication routes
+
+// Authentication routes
 app.use("/api/auth", authRoutes);
 
-// OAuth authentication routes
+
+// Google and GitHub OAuth routes
 app.use("/api/auth", oauthRoutes);
+
 
 export default app;

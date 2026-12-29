@@ -129,24 +129,25 @@ export const login = async (req, res) => {
             });
         }
 
-        if (req.body.linkGoogle) {
-            const pending = req.session.googleLink;
-            if (!pending || pending.id !== req.body.linkGoogle ||
-                pending.expires <= Date.now() || pending.email !== user.email) {
+        if (req.body.linkId) {
+            const pending = req.session.oauthLink;
+            if (!pending || pending.id !== req.body.linkId ||
+                pending.provider !== req.body.provider || pending.expires <= Date.now() || pending.email !== user.email) {
                 return res.status(400).json({
-                    message: "Use the same email and restart Google sign-in to link your account."
+                    message: "Use the same email and restart social sign-in to link your account."
                 });
             }
 
+            const field = pending.provider === "github" ? "githubId" : "googleId";
             const result = await User.updateOne(
-                { _id: user._id, email: pending.email, provider: "local", googleId: null },
-                { $set: { googleId: pending.googleId } }
+                { _id: user._id, email: pending.email, provider: "local", [field]: null },
+                { $set: { [field]: pending.subject } }
             );
             if (!result.modifiedCount) {
                 return res.status(409).json({ message: "Account already linked. Try signing in again." });
             }
         }
-        delete req.session.googleLink;
+        delete req.session.oauthLink;
         generateToken(res, user._id);
 
         return res.status(200).json({

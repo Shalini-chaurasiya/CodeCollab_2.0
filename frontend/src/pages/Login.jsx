@@ -12,14 +12,13 @@ import {
     Lock,
     Eye,
     EyeOff,
-    GitFork,
     ArrowRight,
     LoaderCircle,
     AlertCircle
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout.jsx";
-import GoogleButton from "../components/GoogleButton.jsx";
+import SocialButtons from "../components/SocialButtons.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
@@ -28,12 +27,17 @@ export default function Login() {
 
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const linkGoogle = searchParams.get("linkGoogle");
+    const linkId = searchParams.get("linkId");
+    const provider = searchParams.get("provider");
+    const providerName = provider === "github" ? "GitHub" : "Google";
     const oauthError = new Map([
-        ["oauth_failed", "Google sign-in failed. Please try again."],
-        ["oauth_expired", "Google sign-in expired. Start again in this tab."],
-        ["oauth_cancelled", "Google sign-in was cancelled."],
-        ["unverified_email", "Choose a Google account with a verified email."],
+        ["github_unavailable", "GitHub sign-in is unavailable. Use Google or your email and password."],
+        ["email_access", "GitHub could not share your email. Check email access for CodeCollab on GitHub."],
+        ["oauth_exchange", `Could not complete authorization with ${providerName}. Restart sign-in or check the server credentials.`],
+        ["oauth_failed", `${providerName} sign-in failed. Please try again.`],
+        ["oauth_expired", `${providerName} sign-in expired. Start again in this tab.`],
+        ["oauth_cancelled", `${providerName} sign-in was cancelled.`],
+        ["unverified_email", `Choose a ${providerName} account with a verified email.`],
         ["existing_account", "Please use your original sign-in method."]
     ]).get(searchParams.get("error"));
 
@@ -55,7 +59,9 @@ export default function Login() {
         setError("");
 
         if (searchParams.has("error")) {
-            setSearchParams({}, { replace: true });
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete("error");
+            setSearchParams(nextParams, { replace: true });
         }
     };
 
@@ -63,11 +69,11 @@ export default function Login() {
         e.preventDefault();
 
         setError("");
-        if (!linkGoogle) setSearchParams({}, { replace: true });
+        if (!linkId) setSearchParams({}, { replace: true });
         setLoading(true);
 
         try {
-            await login(linkGoogle ? { ...formData, linkGoogle } : formData);
+            await login(linkId ? { ...formData, linkId, provider } : formData);
 
             navigate("/dashboard", { replace: true });
 
@@ -97,26 +103,7 @@ export default function Login() {
             </div>
 
             {/* OAuth buttons */}
-            <div className="grid grid-cols-2 gap-4">
-
-                {/* Google OAuth */}
-                <GoogleButton />
-
-                {/* GitHub OAuth */}
-                <button
-                    type="button"
-                    disabled
-                    title="GitHub OAuth coming soon"
-                    className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    <GitFork size={21} />
-                    GitHub
-                </button>
-            </div>
-
-            <p className="mt-3 text-center text-xs text-slate-500">
-                GitHub sign-in coming soon
-            </p>
+            {!linkId && <SocialButtons />}
 
             {/* Divider */}
             <div className="my-7 flex items-center gap-4">
@@ -129,10 +116,10 @@ export default function Login() {
                 <div className="h-px flex-1 bg-white/10" />
             </div>
 
-            {linkGoogle && (
+            {linkId && (
                 <div className="mb-5 rounded-xl bg-violet-500/10 p-4 text-sm">
                     This email already has an account. Enter the same email and your
-                    CodeCollab password to link Google for future sign-ins.{" "}
+                    CodeCollab password to link {providerName} for future sign-ins.{" "}
                     <Link className="underline" to="/login" replace>Sign in without linking</Link>
                 </div>
             )}
@@ -257,7 +244,7 @@ export default function Login() {
                         </>
                     ) : (
                         <>
-                            {linkGoogle ? "Link Google and sign in" : "Sign In"}
+                            {linkId ? `Link ${providerName} and sign in` : "Sign In"}
                             <ArrowRight size={19} />
                         </>
                     )}
