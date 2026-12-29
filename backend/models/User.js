@@ -49,6 +49,9 @@ const userSchema = new mongoose.Schema(
             type: String,
             default: ""
         },
+         
+   
+        sessionVersion: { type: Number, default: 0 },
 
         resetPasswordToken: {
             type: String,

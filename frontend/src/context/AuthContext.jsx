@@ -6,7 +6,7 @@ import {
     useRef
 } from "react";
 
-import authService from "../services/authService.js";
+import authService, { getSession } from "../services/authService.js";
 
 const AuthContext = createContext(null);
 
@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
 
     useEffect(() => {
         let active = true;
-        initialSession.current ??= authService.getSession();
+        initialSession.current ??= getSession();
         initialSession.current.then(
             data => { if (active) setUser(data.user); },
             () => { if (active) setUser(null); }

@@ -11,7 +11,7 @@ export const oauthCallback = (req, res) => {
         }
 
         // Generate CodeCollab JWT
-        generateToken(res, user._id);
+        generateToken(res, user);
 
         // Redirect to frontend dashboard
         return res.redirect(

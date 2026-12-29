@@ -2,12 +2,13 @@ import {
     BrowserRouter,
     Routes,
     Route,
-    Link,
     Navigate
 } from "react-router-dom";
 
 import { MotionConfig } from "framer-motion";
 
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
@@ -76,24 +77,12 @@ export default function App() {
 
                         <Route
                             path="/forgot-password"
-                            element={
-                                <div className="flex min-h-screen flex-col items-center justify-center gap-5">
-                                    <h1 className="text-3xl font-bold">
-                                        Forgot Password
-                                    </h1>
+                            element={<ForgotPassword />}
+                        />
 
-                                    <p className="text-slate-400">
-                                        Coming soon...
-                                    </p>
-
-                                    <Link
-                                        to="/login"
-                                        className="text-violet-400"
-                                    >
-                                        Back to Login
-                                    </Link>
-                                </div>
-                            }
+                        <Route
+                            path="/reset-password/:token"
+                            element={<ResetPassword />}
                         />
 
                         <Route

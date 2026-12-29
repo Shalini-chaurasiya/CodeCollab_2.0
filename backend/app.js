@@ -7,8 +7,14 @@ import passport from "./config/passport.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import oauthRoutes from "./routes/oauthRoutes.js";
+import passwordRoutes from "./routes/passwordRoutes.js";
 
 const app = express();
+
+
+// ==========================================
+// MIDDLEWARE
+// ==========================================
 
 app.use(express.json());
 
@@ -26,7 +32,10 @@ app.use(
 );
 
 
-// OAuth session configuration
+// ==========================================
+// OAUTH SESSION CONFIGURATION
+// ==========================================
+
 app.use(
     session({
         name: "oauth.sid",
@@ -51,7 +60,10 @@ app.use(
 app.use(passport.initialize());
 
 
-// Health check
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
@@ -60,12 +72,20 @@ app.get("/api/health", (req, res) => {
 });
 
 
-// Authentication routes
+// ==========================================
+// AUTHENTICATION ROUTES
+// ==========================================
+
+// Email and password authentication
 app.use("/api/auth", authRoutes);
 
 
-// Google and GitHub OAuth routes
+// Google and GitHub OAuth authentication
 app.use("/api/auth", oauthRoutes);
+
+
+// Forgot password and reset password
+app.use("/api/auth", passwordRoutes);
 
 
 export default app;
