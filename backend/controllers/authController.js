@@ -129,6 +129,24 @@ export const login = async (req, res) => {
             });
         }
 
+        if (req.body.linkGoogle) {
+            const pending = req.session.googleLink;
+            if (!pending || pending.id !== req.body.linkGoogle ||
+                pending.expires <= Date.now() || pending.email !== user.email) {
+                return res.status(400).json({
+                    message: "Use the same email and restart Google sign-in to link your account."
+                });
+            }
+
+            const result = await User.updateOne(
+                { _id: user._id, email: pending.email, provider: "local", googleId: null },
+                { $set: { googleId: pending.googleId } }
+            );
+            if (!result.modifiedCount) {
+                return res.status(409).json({ message: "Account already linked. Try signing in again." });
+            }
+        }
+        delete req.session.googleLink;
         generateToken(res, user._id);
 
         return res.status(200).json({

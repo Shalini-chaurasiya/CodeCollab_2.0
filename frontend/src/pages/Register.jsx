@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout.jsx";
+import GoogleButton from "../components/GoogleButton.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Register() {
@@ -154,18 +155,10 @@ export default function Register() {
             {/* Social signup */}
             <div className="grid grid-cols-2 gap-4">
 
-                <button
-                    type="button"
-                    disabled
-                    title="Google OAuth coming soon"
-                    className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/5 py-3 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    <span className="text-xl font-bold text-blue-400">
-                        G
-                    </span>
-                    Google
-                </button>
+                {/* Google OAuth */}
+                <GoogleButton />
 
+                {/* GitHub OAuth */}
                 <button
                     type="button"
                     disabled
@@ -178,7 +171,7 @@ export default function Register() {
             </div>
 
             <p className="mt-3 text-center text-xs text-slate-500">
-                Social signup coming soon
+                GitHub signup coming soon
             </p>
 
             {/* Divider */}
@@ -200,7 +193,7 @@ export default function Register() {
                     role="alert"
                     className="mb-5 flex items-center gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400"
                 >
-                    <AlertCircle size={19} />
+                    <AlertCircle size={19} className="shrink-0" />
                     {error}
                 </motion.div>
             )}
