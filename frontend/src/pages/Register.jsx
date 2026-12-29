@@ -8,7 +8,6 @@ import {
     Lock,
     Eye,
     EyeOff,
-    GitFork,
     ArrowRight,
     LoaderCircle,
     AlertCircle,
@@ -17,7 +16,7 @@ import {
 } from "lucide-react";
 
 import AuthLayout from "../components/AuthLayout.jsx";
-import GoogleButton from "../components/GoogleButton.jsx";
+import SocialButtons from "../components/SocialButtons.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Register() {
@@ -153,26 +152,7 @@ export default function Register() {
             </div>
 
             {/* Social signup */}
-            <div className="grid grid-cols-2 gap-4">
-
-                {/* Google OAuth */}
-                <GoogleButton />
-
-                {/* GitHub OAuth */}
-                <button
-                    type="button"
-                    disabled
-                    title="GitHub OAuth coming soon"
-                    className="flex items-center justify-center gap-3 rounded-xl border border-white/10 bg-white/5 py-3 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    <GitFork size={21} />
-                    GitHub
-                </button>
-            </div>
-
-            <p className="mt-3 text-center text-xs text-slate-500">
-                GitHub signup coming soon
-            </p>
+            <SocialButtons />
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-4">
