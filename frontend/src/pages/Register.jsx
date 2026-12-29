@@ -1,5 +1,6 @@
+import { authLink } from "../utils/authRedirect.js";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import {
@@ -20,7 +21,7 @@ import SocialButtons from "../components/SocialButtons.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Register() {
-    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const { register } = useAuth();
 
     const [formData, setFormData] = useState({
@@ -124,7 +125,7 @@ export default function Register() {
                 password: formData.password
             });
 
-            navigate("/dashboard", { replace: true });
+
 
         } catch (error) {
             setError(
@@ -428,7 +429,7 @@ export default function Register() {
                 Already have an account?{" "}
 
                 <Link
-                    to="/login"
+                    to={authLink("/login", searchParams)}
                     className="font-semibold text-violet-400 hover:text-violet-300"
                 >
                     Sign in
