@@ -1,72 +1,119 @@
-import { useState } from "react";
-import { useAuth } from "../context/AuthContext.jsx";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Code2 } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+
+import {
+    FolderCode,
+    Terminal,
+    Users,
+    Share2
+} from "lucide-react";
+
+import WelcomeBanner from "../components/dashboard/WelcomeBanner.jsx";
+import QuickActions from "../components/dashboard/QuickActions.jsx";
+import StatsCard from "../components/dashboard/StatsCard.jsx";
+import RecentProjects from "../components/dashboard/RecentProjects.jsx";
+import RecentActivity from "../components/dashboard/RecentActivity.jsx";
+
+import CreateRoomModal from "../components/rooms/CreateRoomModal.jsx";
+import JoinRoomModal from "../components/rooms/JoinRoomModal.jsx";
 
 export default function Dashboard() {
-    const { user, logout } = useAuth();
     const navigate = useNavigate();
 
-    const [error, setError] = useState("");
-    const [loading, setLoading] = useState(false);
+    const [showCreateRoom, setShowCreateRoom] = useState(false);
+    const [showJoinRoom, setShowJoinRoom] = useState(false);
 
-    const handleLogout = async () => {
-        setLoading(true);
-        setError("");
+    const projects = [];
+    const activities = [];
 
-        try {
-            await logout();
+    const closeCreateRoom = useCallback(() => {
+        setShowCreateRoom(false);
+    }, []);
 
-            navigate("/login", { replace: true });
-        } catch {
-            setError("Logout failed. Please try again.");
-        } finally {
-            setLoading(false);
-        }
+    const closeJoinRoom = useCallback(() => {
+        setShowJoinRoom(false);
+    }, []);
+
+    const handleJoinRoom = (roomCode) => {
+        navigate(`/join/${roomCode}`);
     };
 
+    const stats = [
+        {
+            title: "My Projects",
+            value: projects.length,
+            icon: FolderCode,
+            color: "text-violet-400",
+            background: "bg-violet-500/10",
+            description: "Total coding projects"
+        },
+        {
+            title: "Active Rooms",
+            value: 0,
+            icon: Terminal,
+            color: "text-green-400",
+            background: "bg-green-500/10",
+            description: "Active coding sessions"
+        },
+        {
+            title: "Collaborators",
+            value: 0,
+            icon: Users,
+            color: "text-blue-400",
+            background: "bg-blue-500/10",
+            description: "Developers in your workspace"
+        },
+        {
+            title: "Shared Projects",
+            value: 0,
+            icon: Share2,
+            color: "text-orange-400",
+            background: "bg-orange-500/10",
+            description: "Projects shared with you"
+        }
+    ];
+
     return (
-        <div className="min-h-screen bg-[#080b16] p-8 text-white">
+        <div className="space-y-8">
 
-            <div className="flex items-center justify-between">
+            <WelcomeBanner />
 
-                <div className="flex items-center gap-3">
-                    <Code2 className="text-violet-400" />
+            <QuickActions
+                onCreateRoom={() => setShowCreateRoom(true)}
+                onJoinRoom={() => setShowJoinRoom(true)}
+            />
 
-                    <h1 className="text-2xl font-bold">
-                        CodeCollab
-                    </h1>
-                </div>
-
-                <button
-                    onClick={handleLogout}
-                    disabled={loading}
-                    className="flex items-center gap-2 rounded-lg bg-red-500/10 px-5 py-3 text-red-400 disabled:opacity-50"
-                >
-                    <LogOut size={18} />
-                    {loading ? "Logging out..." : "Logout"}
-                </button>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                {stats.map((stat) => (
+                    <StatsCard
+                        key={stat.title}
+                        {...stat}
+                    />
+                ))}
             </div>
 
-            {error && (
-                <p role="alert" className="mt-5 text-red-400">
-                    {error}
-                </p>
-            )}
+            <RecentProjects projects={projects} />
 
-            <div className="mt-20 text-center">
-                <h2 className="text-4xl font-bold">
-                    Welcome, {user?.name}!
-                </h2>
+            <RecentActivity activities={activities} />
 
-                <p className="mt-4 text-slate-400">
-                    You have successfully logged into CodeCollab.
-                </p>
+            <AnimatePresence>
+                {showCreateRoom && (
+                    <CreateRoomModal
+                        key="create-room"
+                        onClose={closeCreateRoom}
+                    />
+                )}
 
-                <p className="mt-2 text-violet-400">
-                    {user?.email}
-                </p>
-            </div>
+                {showJoinRoom && (
+                    <JoinRoomModal
+                        key="join-room"
+                        onClose={closeJoinRoom}
+                        onJoin={handleJoinRoom}
+                    />
+                )}
+            </AnimatePresence>
+
         </div>
     );
 }

@@ -1,7 +1,7 @@
+import { authLink } from "../utils/authRedirect.js";
 import { useState } from "react";
 import {
     Link,
-    useNavigate,
     useSearchParams
 } from "react-router-dom";
 
@@ -22,7 +22,7 @@ import SocialButtons from "../components/SocialButtons.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Login() {
-    const navigate = useNavigate();
+
     const { login } = useAuth();
 
     const [searchParams, setSearchParams] = useSearchParams();
@@ -69,13 +69,13 @@ export default function Login() {
         e.preventDefault();
 
         setError("");
-        if (!linkId) setSearchParams({}, { replace: true });
+
         setLoading(true);
 
         try {
             await login(linkId ? { ...formData, linkId, provider } : formData);
 
-            navigate("/dashboard", { replace: true });
+
 
         } catch (error) {
             setError(
@@ -120,7 +120,7 @@ export default function Login() {
                 <div className="mb-5 rounded-xl bg-violet-500/10 p-4 text-sm">
                     This email already has an account. Enter the same email and your
                     CodeCollab password to link {providerName} for future sign-ins.{" "}
-                    <Link className="underline" to="/login" replace>Sign in without linking</Link>
+                    <Link className="underline" to={authLink("/login", searchParams)} replace>Sign in without linking</Link>
                 </div>
             )}
 
@@ -256,7 +256,7 @@ export default function Login() {
                 Don't have an account?{" "}
 
                 <Link
-                    to="/register"
+                    to={authLink("/register", searchParams)}
                     className="font-semibold text-violet-400 hover:text-violet-300"
                 >
                     Create an account
