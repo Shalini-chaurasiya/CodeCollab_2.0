@@ -17,6 +17,7 @@ export default function ChatPanel({ chat, host, editor, close, ended }) {
     return (
         <aside className="room-chat" aria-label="Room chat">
             <ChatHeader chat={chat} close={close} />
+            <button className="chat-hint" onClick={()=>chat.filterPins(!chat.pins)}>{chat.pins?"Show conversation":"Pinned messages"}</button>
             <MessageList chat={chat} host={host} compose={compose} notify={notify} />
             {chat.error && (
                 <button className="chat-hint" onClick={chat.reload}>
@@ -34,7 +35,7 @@ export default function ChatPanel({ chat, host, editor, close, ended }) {
                     {ended ? "Room ended · Read only" : "Waiting for connection…"}
                 </div>
             )}
-            {!ended && (
+            {!ended && !chat.viewer && (
                 <MessageInput
                     key={draft.edit?._id || "new"}
                     chat={chat}

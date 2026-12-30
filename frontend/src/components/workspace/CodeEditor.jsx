@@ -34,6 +34,7 @@ export default function CodeEditor({
     binding,
     setBinding,
 }) {
+    const initialTheme = useRef(settings.theme);
     const container = useRef(null);
     const instance = useRef(null);
     const views = useRef(new Map());
@@ -45,6 +46,7 @@ export default function CodeEditor({
     useLayoutEffect(() => {
         const editor = monaco.editor.create(container.current, {
             model: null,
+            theme: initialTheme.current,
             automaticLayout: true,
             scrollBeyondLastLine: false,
             padding: { top: 14 },

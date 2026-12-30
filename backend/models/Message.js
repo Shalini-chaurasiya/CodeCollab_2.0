@@ -22,6 +22,8 @@ const schema = new Schema(
             },
         },
         language: { type: String, maxlength: 30 },
+        reactions:[{_id:false,emoji:String,user:String}],
+        pinned:{type:Boolean,default:false},
         replyTo: { type: Schema.Types.ObjectId, ref: "Message" },
         edited: { type: Boolean, default: false },
         deleted: { type: Boolean, default: false },

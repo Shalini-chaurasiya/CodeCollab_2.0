@@ -1,0 +1,119 @@
+.cc-ide .explorer-tools {
+    display: flex;
+    gap: 2px;
+    flex-wrap: wrap;
+    padding: 0 8px 7px;
+    border-bottom: 1px solid var(--line);
+}
+.cc-ide .explorer-tools .tool {
+    padding: 5px;
+    min-width: 24px;
+}
+.cc-ide .file-menu {
+    position: fixed;
+    z-index: 95;
+    width: 200px;
+    max-height: 90vh;
+    overflow: auto;
+    padding: 6px;
+    border-radius: 9px;
+    background: #201f33;
+    border: 1px solid #494160;
+    box-shadow: 0 12px 35px #0009;
+}
+.cc-ide .file-menu button {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    text-align: left;
+    border-radius: 5px;
+    color: #e6e1fa;
+    cursor: pointer;
+}
+.cc-ide .file-menu button:is(:hover, :focus-visible) {
+    background: #593c92;
+}
+.cc-ide .entry-size {
+    font-size: 10px;
+    white-space: nowrap;
+    margin-left: auto;
+    color: #9d9ab8;
+}
+.cc-ide .file .child-form {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+}
+.cc-ide .file .child-form input {
+    width: 60px;
+}
+.cc-ide .crumbs button {
+    cursor: pointer;
+    color: #c9bbfb;
+}
+.cc-ide .crumbs button:hover {
+    color: white;
+    text-decoration: underline;
+}
+.cc-ide .crumb-folder {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.cc-ide .file-toast {
+    position: absolute;
+    bottom: 44px;
+    left: 54px;
+    z-index: 30;
+    max-width: min(420px, 80vw);
+    overflow-wrap: anywhere;
+    color: #eee9ff;
+    background: #28223e;
+    border: 1px solid #574f76;
+    box-shadow: 0 4px 20px #06051288;
+    padding: 10px 14px;
+    border-radius: 8px;
+    pointer-events: none;
+}
+.cc-ide dialog[aria-label="Version history"] {
+    width: min(960px, 92vw);
+    max-width: 92vw;
+}
+.cc-ide dialog[aria-label="Version history"] section {
+    width: 100%;
+}
+.cc-ide .explorer [data-entry] {
+    animation: tree-in 0.14s ease-out;
+}
+.cc-ide .file[draggable="true"] {
+    cursor: grab;
+}
+.cc-ide .explorer .file:has(:focus-visible) {
+    outline: 1px solid #8568d6;
+}
+@media (hover: hover) {
+    .cc-ide
+        .explorer
+        .file:not(:hover):not(:focus-within):not(.selected)
+        > :is(.child-tools, .tool) {
+        display: none;
+    }
+    .cc-ide .explorer .file:is(:hover, :focus-within, .selected) .entry-size {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cc-ide .explorer [data-entry] {
+        animation: none;
+    }
+}
+@keyframes tree-in {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

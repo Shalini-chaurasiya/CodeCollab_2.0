@@ -37,7 +37,10 @@ export default function WorkspaceStatusBar({ fs, room, position, settings, prese
             <span>
                 {fs.files.length} {fs.files.length === 1 ? "file" : "files"}
             </span>
-            <strong>{fs.error ? "Check files" : state}</strong>
+            <strong role="status">{fs.error ? "Check files" : state}</strong>
+            {fs.dirty.length > 0 && !state.endsWith("unsaved") && <span className="pending-edits">
+                {fs.dirty.length} unsaved{presence?.status !== "Connected" && !fs.preview ? " · Keep this tab open" : ""}
+            </span>}
             <span style={{ marginLeft: "auto" }}>
                 {fs.active && "Ln " + position.lineNumber + ", Col " + position.column}
             </span>

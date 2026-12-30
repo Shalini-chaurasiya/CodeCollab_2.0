@@ -6,6 +6,7 @@ import Room from "../models/Room.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 import {
+    transferFile, restoreFile, getTrash, getVersions,
     createFile,
     getFiles,
     getFileById,
@@ -61,6 +62,8 @@ const authorizeRoom = async (req, res, next) => {
         });
     }
 
+    if (req.method !== "GET" && req.method !== "HEAD" && room.viewers.includes(req.user._id))
+        return res.status(403).json({success:false,message:"Viewers cannot change files."});
     req.room = room;
 
     next();
@@ -107,6 +110,11 @@ router.post(
     createFile
 );
 
+
+router.get("/trash", getTrash);
+router.get("/:fileId/versions", getVersions);
+router.post("/:fileId/restore", requireActiveRoom, restoreFile);
+router.post("/:fileId/transfer", requireActiveRoom, transferFile);
 
 // Get Single File
 

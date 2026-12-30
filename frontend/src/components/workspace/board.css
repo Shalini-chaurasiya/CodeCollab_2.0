@@ -1,0 +1,304 @@
+.cc-ide dialog[aria-label="Board"] {
+    width: 98vw;
+    height: 96dvh;
+    max-width: 98vw;
+    max-height: 96dvh;
+}
+.cc-ide dialog[aria-label="Board"] > section,
+.cc-ide .lecture {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    background: #111525;
+    color: #dfe6fc;
+}
+.cc-ide .lecture {
+    flex: 1;
+}
+.cc-ide .board-bar {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 7px 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.cc-ide .board-bar :is(button, select, input[type="text"]) {
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    border: 1px solid #ffffff16;
+    min-height: 32px;
+    padding: 6px;
+    background: #20263c;
+    color: inherit;
+}
+.cc-ide .board-bar button:is(:hover, [aria-pressed="true"]) {
+    background: #49387b;
+    color: white;
+    border-color: #bfa4ff;
+}
+.cc-ide .type-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    min-width: 0;
+    border: none;
+    padding: 0;
+}
+.cc-ide .type-controls button[aria-pressed="true"] {
+    background: #b99bfd;
+    color: #131627;
+    border-color: #fff;
+}
+.cc-ide .type-controls [aria-label="bold"] {
+    font-weight: 900;
+}
+.cc-ide .type-controls [aria-label="italic"] {
+    font-style: italic;
+    font-family: serif;
+}
+.cc-ide .type-controls [aria-label="underline"] {
+    text-decoration: underline;
+}
+.cc-ide .type-controls [aria-label="strike"] {
+    text-decoration: line-through;
+}
+.cc-ide .type-controls select[hidden] {
+    display: none;
+}
+.cc-ide .board-extra .poll-panel form {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+}
+.cc-ide .poll-panel :is(textarea, input, select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    background: #12172c;
+    color: white;
+    padding: 6px;
+}
+.cc-ide .board-bar button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.cc-ide .board-bar button.ink {
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    border-radius: 50%;
+    margin: 2px;
+}
+.cc-ide .board-bar button.ink[aria-pressed="true"] {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+.cc-ide .board-bar input[type="color"] {
+    width: 28px;
+    cursor: pointer;
+}
+.cc-ide .board-bar input[type="range"] {
+    width: 86px;
+    accent-color: #bb9bff;
+}
+.cc-ide .lecture {
+    position: relative;
+}
+.cc-ide .palette {
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 10px;
+    background: #161b30;
+    box-shadow: 0 3px 14px #04091b55;
+}
+.cc-ide .palette .grip {
+    touch-action: none;
+    cursor: grab;
+}
+.cc-ide .lecture .class-menu {
+    position: absolute;
+    bottom: 58px;
+    right: 12px;
+    z-index: 6;
+    background: #1b223c;
+    padding: 14px;
+    max-height: 60%;
+    overflow: auto;
+    display: grid;
+    gap: 8px;
+    border-radius: 12px;
+    box-shadow: 0 8px 36px #05071c99;
+}
+.cc-ide .class-menu > div {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+}
+.cc-ide .board-view {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    background: #070914;
+    container-type: size;
+    display: flex;
+}
+.cc-ide .board-extra {
+    position: absolute;
+    right: 12px;
+    bottom: 86px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 68vh;
+    width: min(330px, 90vw);
+    overflow: auto;
+    background: #151c33;
+    border: 1px solid #7767a9;
+    padding: 12px;
+    border-radius: 12px;
+    z-index: 7;
+}
+.cc-ide .board-extra > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+}
+.ink-live,
+.spotlight,
+.curtain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.spotlight {
+    background: radial-gradient(circle at var(--spot, 50% 50%), transparent 7%, #020512dc 15%);
+    z-index: 4;
+}
+.curtain {
+    pointer-events: auto;
+    background: #1a2242;
+    color: white;
+    text-align: center;
+    cursor: ns-resize;
+    touch-action: none;
+    z-index: 4;
+}
+.cc-ide .sheet .spin {
+    position: absolute;
+    top: -26px;
+    left: 45%;
+    border-radius: 50%;
+    width: 23px;
+    height: 23px;
+    color: #101426;
+    background: #85eeef;
+    touch-action: none;
+    cursor: grab;
+}
+.alignment {
+    position: absolute;
+    pointer-events: none;
+    width: 220%;
+    height: 220%;
+    transform: translate(-50%, -50%);
+    background:
+        linear-gradient(
+            90deg,
+            transparent calc(50% - 1px),
+            #ff73da 50%,
+            transparent calc(50% + 1px)
+        ),
+        linear-gradient(transparent calc(50% - 1px), #ff73da 50%, transparent calc(50% + 1px));
+}
+.cc-ide .sheet .board-selection {
+    user-select: none;
+    -webkit-user-drag: none;
+    position: absolute;
+    touch-action: none;
+    cursor: move;
+    outline: 1.5px dashed #74dfff;
+    background: #5dc6ff12;
+}
+.cc-ide .sheet .resize-object {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 20px;
+    height: 20px;
+    touch-action: none;
+    cursor: nwse-resize;
+    border-radius: 4px;
+    background: #83deff;
+    border: 2px solid #162039;
+    box-shadow: 0 0 0 1px white;
+}
+.cc-ide .sheet .board-typing {
+    field-sizing: content;
+    overflow: auto;
+    position: absolute;
+    z-index: 2;
+    padding: 0;
+    border: none;
+    outline: 1px dashed #a494ff;
+    outline-offset: 1px;
+    border-radius: 0;
+    resize: none;
+    font-family: system-ui;
+    white-space: pre;
+    background: transparent;
+    box-shadow: none;
+}
+.cc-ide .sheet {
+    container-type: inline-size;
+    flex: none;
+    position: relative;
+    margin: auto;
+    width: calc(min(100cqw, 166.666cqh) * var(--zoom));
+    aspect-ratio: 5/3;
+    overflow: hidden;
+    align-self: flex-start;
+}
+.cc-ide .sheet canvas {
+    display: block;
+    width: 100%;
+    touch-action: none;
+    cursor: crosshair;
+}
+.cc-ide .laser {
+    width: 12px;
+    height: 12px;
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border: 3px solid #ff334a;
+    border-radius: 50%;
+    box-shadow: 0 0 15px 4px #ff2244;
+}
+.cc-ide .board-status {
+    color: #baa7ff;
+    min-width: 68px;
+    text-align: center;
+}
+.cc-ide .lecture [role="alert"] {
+    color: #ffbac2;
+    text-align: center;
+}
+@media (max-width: 700px) {
+    .cc-ide .board-bar {
+        justify-content: start;
+        flex-wrap: nowrap;
+        overflow: auto;
+    }
+    .cc-ide .board-bar > * {
+        flex: none;
+    }
+}

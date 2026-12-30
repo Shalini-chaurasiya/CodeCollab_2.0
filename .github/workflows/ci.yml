@@ -1,0 +1,30 @@
+name: Workspace checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: node --test tests/*.test.js
+        working-directory: backend
+        env:
+          REDIS_TEST_PORT: '6379'
+      - run: node --test tests/*.test.js
+        working-directory: frontend
+      - run: npm run build --prefix frontend
+      - run: docker build ./backend && docker build ./frontend

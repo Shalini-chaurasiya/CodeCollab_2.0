@@ -39,7 +39,7 @@ export default function chatSockets(io, redis) {
             publish("typing", { ...data, active: false }, room);
         }
         socket.on("disconnecting", stop);
-        for (const action of ["send", "edit", "delete", "read", "typing", "stop_typing"]) {
+        for (const action of ["send", "edit", "delete", "read", "typing", "stop_typing","pin","reaction"]) {
             socket.on("chat:" + action, async (payload, callback) => {
                 const ack = typeof callback === "function" ? callback : () => {};
                 const room = payload?.roomId;

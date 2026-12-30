@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Code2, TextSelect, Send, X } from "lucide-react";
+import { Code2, TextSelect, Send, Smile, X } from "lucide-react";
 import { Tool } from "../workspace/Tools";
+
+const emojiGroups = {
+    Faces: "😀 😄 😂 🤣 😊 😍 😎 🤓 🥳 🤔 😅 😬 🙃 😮 😢 😭 😴 🤯",
+    Gestures: "👋 👍 👎 👏 🙌 🙏 🤝 💪 👌 ✌️ 🤞 🫶 👀 ❤️ 💜 💙 💚 💯",
+    Coding: "🚀 🔥 ✅ ❌ 🐛 💻 🧑‍💻 🛠️ 🔧 💡 ⚡ 🧪 🔍 📝 📌 🎉 ⭐ ☕",
+};
 
 const languages = [
     "javascript",
@@ -25,6 +31,8 @@ export default function MessageInput({ chat, draft, compose, editor, notify }) {
     const [code, setCode] = useState(edit?.type === "code");
     const [language, setLanguage] = useState(edit?.language || "javascript");
     const [saving, save] = useState(false);
+    const [picker, showPicker] = useState(false);
+    const mention=!code && text.match(/(?:^|\s)@([^\s@]*)$/);
     const area = useRef(null);
     const last = useRef(0);
     const { socket, room } = chat;
@@ -76,15 +84,24 @@ export default function MessageInput({ chat, draft, compose, editor, notify }) {
         setCode(false);
         compose({});
     }
-    function update(e) {
-        setText(e.target.value);
+    function insertEmoji(emoji, time) {
+        const el = area.current;
+        const length = text.length - (el.selectionEnd - el.selectionStart) + emoji.length;
+        showPicker(false);
+        el.focus();
+        if (length > limit) return notify("No space left for this emoji.");
+        el.setRangeText(emoji, el.selectionStart, el.selectionEnd, "end");
+        update(el.value, time);
+    }
+    function update(value, time) {
+        setText(value);
         if (!socket?.connected) return;
-        if (!e.target.value.trim() && last.current) {
+        if (!value.trim() && last.current) {
             socket.emit("chat:stop_typing", { roomId: room });
             last.current = 0;
-        } else if (e.target.value.trim() && Date.now() - last.current > 1800) {
+        } else if (value.trim() && (!last.current || time - last.current > 1800)) {
             socket.volatile.emit("chat:typing", { roomId: room });
-            last.current = Date.now();
+            last.current = time;
         }
     }
     return (
@@ -111,12 +128,16 @@ export default function MessageInput({ chat, draft, compose, editor, notify }) {
                     ))}
                 </select>
             )}
+            {mention && <div className="flex flex-wrap gap-2">
+                {chat.members?.filter(m=>m.name.toLowerCase().startsWith(mention[1].toLowerCase())).slice(0,5).map(m=>
+                    <button type="button" key={m.id} onClick={()=>{setText(text.slice(0,text.lastIndexOf("@"))+"@"+m.name+" ");area.current.focus();}}>@{m.name}</button>)}
+            </div>}
             <textarea
                 ref={area}
                 rows={1}
                 disabled={saving}
                 maxLength={limit}
-                onChange={update}
+                onChange={(e) => update(e.target.value, e.timeStamp)}
                 value={text}
                 placeholder={code ? "Paste code…" : "Message the room…"}
                 aria-label="Message"
@@ -128,6 +149,52 @@ export default function MessageInput({ chat, draft, compose, editor, notify }) {
                 }}
             />
             <div className="flex items-center gap-1">
+                {!code && (
+                    <div
+                        onBlur={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget)) showPicker(false);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Escape" && picker) {
+                                showPicker(false);
+                                area.current.focus();
+                            }
+                        }}
+                    >
+                        <Tool
+                            icon={Smile}
+                            label="Insert emoji"
+                            aria-expanded={picker}
+                            active={picker}
+                            disabled={saving}
+                            onClick={(e) => {
+                                e.currentTarget.focus();
+                                showPicker(!picker);
+                            }}
+                        />
+                        {picker && (
+                            <div className="chat-emojis" role="group" aria-label="Emojis">
+                                {Object.entries(emojiGroups).map(([name, emojis]) => (
+                                    <div key={name}>
+                                        <small>{name}</small>
+                                        <div className="grid grid-cols-6">
+                                            {emojis.split(" ").map((emoji) => (
+                                                <button
+                                                    key={emoji}
+                                                    type="button"
+                                                    onMouseDown={(e) => e.preventDefault()}
+                                                    onClick={(e) => insertEmoji(emoji, e.timeStamp)}
+                                                >
+                                                    {emoji}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
                 {!edit && (
                     <>
                         <Tool

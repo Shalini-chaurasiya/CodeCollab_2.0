@@ -13,11 +13,28 @@ import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
+import studioRoutes from "./routes/studio.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import fileRoutes from "./routes/fileRoutes.js";
 
 
 const app = express();
+
+const metrics = { requests: 0, serverErrors: 0, totalMilliseconds: 0 };
+app.get("/api/metrics", (req,res)=>{
+    const token=process.env.METRICS_TOKEN;
+    if (!token || req.get("authorization") !== "Bearer "+token) return res.sendStatus(404);
+    res.set("Cache-Control","no-store").json({...metrics, uptimeSeconds: Math.floor(process.uptime())});
+});
+app.use((req,res,next)=>{
+    const start=performance.now();
+    res.once("finish",()=>{
+        metrics.requests++;
+        if(res.statusCode>=500) metrics.serverErrors++;
+        metrics.totalMilliseconds+=Math.round(performance.now()-start);
+    });
+    next();
+});
 
 
 // Middleware
@@ -113,6 +130,7 @@ app.use("/api/projects", projectRoutes);
 
 // File Management Routes
 
+app.use("/api/rooms/:roomId/studio", studioRoutes);
 app.use("/api/rooms/:roomId/messages", messageRoutes);
 app.use("/api/rooms/:roomId/files", fileRoutes);
 

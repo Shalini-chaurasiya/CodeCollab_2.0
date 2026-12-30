@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import User from "../models/User.js";
 import mongoose from "mongoose";
 
@@ -39,6 +40,9 @@ const roomResponse = (room, userId) => {
         updatedAt: room.updatedAt,
         endedAt: room.endedAt,
         isHost: host,
+        locked: !!room.locked,
+        role:host?"host":room.coHosts?.some(id=>String(id)===String(userId))?"co-host":
+            room.viewers?.some(id=>String(id)===String(userId))?"viewer":"editor",
 
         ...(host && {
             roomCode: room.roomCode,
@@ -329,7 +333,7 @@ export const joinRoom = async (req, res) => {
 
         if (
             typeof roomCode !== "string" ||
-            !/^[A-Z0-9]{8}$/i.test(roomCode.trim())
+            !/^(?:[A-Z0-9]{8}|[A-F0-9]{32})$/i.test(roomCode.trim())
         ) {
             return res.status(400).json({
                 success: false,
@@ -337,8 +341,10 @@ export const joinRoom = async (req, res) => {
             });
         }
 
+        const code=roomCode.trim().toUpperCase();
+        const invite=code.length===32?{inviteHash:createHash("sha256").update(code).digest("hex"),inviteUntil:{$gt:new Date()}}:{roomCode:code};
         const room = await Room.findOne({
-            roomCode: roomCode.trim().toUpperCase(),
+            ...invite,
             status: "active"
         }).select("+roomCode");
 
@@ -361,6 +367,8 @@ export const joinRoom = async (req, res) => {
         }
 
 
+        if(room.locked || room.blocked.includes(userId)) return res.status(403).json({success:false,message:"This room is locked or access was removed."});
+
         // Restricted rooms require host approval.
 
         if (room.visibility === "restricted") {
@@ -369,7 +377,7 @@ export const joinRoom = async (req, res) => {
                 {
                     _id: room._id,
                     status: "active",
-                    visibility: "restricted",
+                    visibility: "restricted", ...invite, locked:{$ne:true}, blocked:{$ne:userId},
                     participants: { $ne: userId }
                 },
                 {
@@ -404,7 +412,7 @@ export const joinRoom = async (req, res) => {
             {
                 _id: room._id,
                 status: "active",
-                roomCode: roomCode.trim().toUpperCase(),
+                ...invite, locked:{$ne:true}, blocked:{$ne:userId},
                 visibility: {
                     $in: ["public", "private"]
                 }
@@ -468,7 +476,7 @@ export const joinPublicRoom = async (req, res) => {
         const room = await Room.findOneAndUpdate(
             {
                 _id: roomId,
-                visibility: "public",
+                visibility: "public", locked:{$ne:true}, blocked:{$ne:userId},
                 status: "active"
             },
             {
