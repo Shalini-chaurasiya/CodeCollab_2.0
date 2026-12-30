@@ -1,5 +1,9 @@
 import { Link } from "react-router-dom";
-import { FolderOpen, ArrowRight } from "lucide-react";
+
+import {
+    FolderOpen,
+    ArrowRight
+} from "lucide-react";
 
 import ProjectCard from "./ProjectCard.jsx";
 
@@ -7,7 +11,6 @@ export default function RecentProjects({
     projects = [],
     onOpen
 }) {
-
     return (
         <section>
 
@@ -27,7 +30,7 @@ export default function RecentProjects({
                     to="/dashboard/projects"
                     className="flex items-center gap-2 text-sm text-violet-400 hover:text-violet-300"
                 >
-                    View all
+                    View All
                     <ArrowRight size={16} />
                 </Link>
 
@@ -64,10 +67,16 @@ export default function RecentProjects({
                         No projects yet
                     </h3>
 
-                    <p className="mx-auto mt-2 max-w-sm text-sm text-slate-400">
-                        Your coding projects will appear here
-                        once project management is available.
+                    <p className="mt-2 text-sm text-slate-400">
+                        Create your first coding project.
                     </p>
+
+                    <Link
+                        to="/dashboard/projects"
+                        className="mt-5 inline-block rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold hover:bg-violet-500"
+                    >
+                        Create a Project
+                    </Link>
 
                 </div>
 

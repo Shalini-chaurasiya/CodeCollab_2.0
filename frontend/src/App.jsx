@@ -7,7 +7,11 @@ import {
 } from "react-router-dom";
 
 import { MotionConfig } from "framer-motion";
-import { LoaderCircle, Construction } from "lucide-react";
+
+import {
+    LoaderCircle,
+    Construction
+} from "lucide-react";
 
 import {
     AuthProvider,
@@ -17,6 +21,7 @@ import {
 import { getAuthRedirect } from "./utils/authRedirect.js";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+
 import DashboardLayout from "./layouts/DashboardLayout.jsx";
 
 import Home from "./pages/Home.jsx";
@@ -24,25 +29,39 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+
 import Dashboard from "./pages/Dashboard.jsx";
 import JoinRoom from "./pages/JoinRoom.jsx";
 
+import Projects from "./pages/Projects.jsx";
+import SharedProjects from "./pages/SharedProjects.jsx";
+import ProjectDetails from "./pages/ProjectDetails.jsx";
+
+
+// Public Route
+
 function PublicRoute({ children }) {
+
     const { user, loading } = useAuth();
+
     const [searchParams] = useSearchParams();
 
     if (loading) {
+
         return (
             <div className="flex min-h-screen items-center justify-center bg-[#080b16]">
+
                 <LoaderCircle
                     size={36}
                     className="animate-spin text-violet-400"
                 />
+
             </div>
         );
     }
 
     if (user) {
+
         return (
             <Navigate
                 to={getAuthRedirect(searchParams)}
@@ -54,14 +73,21 @@ function PublicRoute({ children }) {
     return children;
 }
 
+
+// Temporary Page
+
 function ComingSoon({ title }) {
+
     return (
         <div className="flex min-h-[65vh] flex-col items-center justify-center text-center">
+
             <div className="mb-6 rounded-2xl bg-violet-500/10 p-6">
+
                 <Construction
                     size={42}
                     className="text-violet-400"
                 />
+
             </div>
 
             <h1 className="text-3xl font-bold">
@@ -71,20 +97,29 @@ function ComingSoon({ title }) {
             <p className="mt-3 text-slate-400">
                 This feature is currently under development.
             </p>
+
         </div>
     );
 }
 
+
 export default function App() {
+
     return (
         <MotionConfig reducedMotion="user">
+
             <BrowserRouter>
+
                 <AuthProvider>
+
                     <Routes>
 
-                        {/* Public pages */}
+                        {/* Public Pages */}
 
-                        <Route path="/" element={<Home />} />
+                        <Route
+                            path="/"
+                            element={<Home />}
+                        />
 
                         <Route
                             path="/login"
@@ -114,14 +149,13 @@ export default function App() {
                             element={<ResetPassword />}
                         />
 
-                        {/* Invitation links */}
-
                         <Route
                             path="/join/:roomCode"
                             element={<JoinRoom />}
                         />
 
-                        {/* Protected workspace */}
+
+                        {/* Protected Dashboard */}
 
                         <Route
                             path="/dashboard"
@@ -131,24 +165,32 @@ export default function App() {
                                 </ProtectedRoute>
                             }
                         >
+
                             <Route
                                 index
                                 element={<Dashboard />}
                             />
 
+
+                            {/* Project Management */}
+
                             <Route
                                 path="projects"
-                                element={
-                                    <ComingSoon title="My Projects" />
-                                }
+                                element={<Projects />}
+                            />
+
+                            <Route
+                                path="projects/:projectId"
+                                element={<ProjectDetails />}
                             />
 
                             <Route
                                 path="shared"
-                                element={
-                                    <ComingSoon title="Shared Projects" />
-                                }
+                                element={<SharedProjects />}
                             />
+
+
+                            {/* Room Management */}
 
                             <Route
                                 path="rooms"
@@ -171,6 +213,9 @@ export default function App() {
                                 }
                             />
 
+
+                            {/* Account Pages */}
+
                             <Route
                                 path="activity"
                                 element={
@@ -191,9 +236,11 @@ export default function App() {
                                     <ComingSoon title="Settings" />
                                 }
                             />
+
                         </Route>
 
-                        {/* Unknown paths */}
+
+                        {/* Unknown Routes */}
 
                         <Route
                             path="*"
@@ -201,8 +248,11 @@ export default function App() {
                         />
 
                     </Routes>
+
                 </AuthProvider>
+
             </BrowserRouter>
+
         </MotionConfig>
     );
 }
