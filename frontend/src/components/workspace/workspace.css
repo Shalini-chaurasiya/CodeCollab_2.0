@@ -1,4 +1,4 @@
-﻿.cc-ide {
+.cc-ide {
     --line: #ffffff14;
     --panel: #111525;
     --accent: #bba1ff;
@@ -518,6 +518,23 @@
     padding: 5px 10px;
     color: #bdaafe;
     font-weight: 600;
+}
+.cc-ide .explorer .tree-root[aria-pressed="true"] {
+    background: #8b5cf626;
+    border-radius: 5px;
+}
+.cc-ide .creation-target {
+    margin: 4px 10px 8px;
+    font-size: 11px;
+    color: #a69bbb;
+    overflow-wrap: anywhere;
+}
+.cc-ide .creation-target strong {
+    color: #d4c4ff;
+}
+.cc-ide .explorer .child-form input:focus {
+    outline: 1px solid #a78bfa;
+    outline-offset: 0;
 }
 .cc-ide .local-note {
     display: block;

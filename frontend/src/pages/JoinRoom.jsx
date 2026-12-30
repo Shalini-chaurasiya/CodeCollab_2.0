@@ -26,7 +26,7 @@ export default function JoinRoom() {
     const [pendingRoomId, setPendingRoomId] = useState(null);
 
     const code = (roomCode || "").toUpperCase();
-    const validCode = /^[A-Z0-9]{8}$/.test(code);
+    const validCode = /^(?:[A-Z0-9]{8}|[A-F0-9]{32})$/.test(code);
 
     const redirectQuery = encodeURIComponent(`/join/${code}`);
 

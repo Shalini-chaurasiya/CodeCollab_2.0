@@ -1,4 +1,4 @@
-﻿import * as Y from "yjs";
+import * as Y from "yjs";
 import * as monaco from "monaco-editor";
 
 const palette = ["#c4a1ff", "#43dfbe", "#ffaf74", "#72c3ff", "#ff8ac5", "#f1dc70"];
@@ -42,6 +42,8 @@ export function bindSharedFile({ socket, roomId, file, model, patch, problem }) 
             livePending: pending,
             liveEpoch: epoch,
             liveReady: ready,
+            canUndo: undo.canUndo(),
+            canRedo: undo.canRedo(),
             liveError: false,
             ...(!pending ? { saved: model.getValue() } : {}),
         });
@@ -112,7 +114,11 @@ export function bindSharedFile({ socket, roomId, file, model, patch, problem }) 
         publish();
     }
     function invalidate(message) {
-        if (matches(message)) fail("CONFLICT");
+        if (!matches(message)) return;
+        if (pending) return fail("CONFLICT");
+        // The workspace refreshes clean buffers on files:changed.
+        ready = false;
+        patch({liveReady:false, liveError:true});
     }
     socket.on("editor:update", remote);
     socket.on("editor:invalidate", invalidate);
@@ -136,8 +142,11 @@ export function bindSharedFile({ socket, roomId, file, model, patch, problem }) 
     return {
         undo(redo) {
             if (ready) {
+                undo.stopCapturing();
                 if (redo) undo.redo();
                 else undo.undo();
+                undo.stopCapturing();
+                patch({ canUndo: undo.canUndo(), canRedo: undo.canRedo() });
             }
         },
         flush: send,
@@ -176,6 +185,7 @@ export function bindCursors(socket, editor, roomId, fileId, epoch) {
             fileId,
             anchor: model.getOffsetAt(selection.getSelectionStart()),
             head: model.getOffsetAt(selection.getPosition()),
+            line: selection.getPosition().lineNumber,
         });
     }
     function queue() {

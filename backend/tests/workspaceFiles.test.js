@@ -83,6 +83,43 @@ test("workspace files require membership, active room and current revision", asy
     await request(0, "DELETE", "/" + folder._id, 409, { revision: 0 });
     await request(1, "DELETE", "/" + child._id, 200, { revision: 0 });
     await request(0, "DELETE", "/" + folder._id, 200, { revision: 0 });
+    const trash = await request(1, "GET", "/trash", 200);
+    assert.ok(trash.files.some((row) => row._id === file._id));
+    await request(1, "POST", path + "/restore", 200, {});
+    const versions = await request(0, "GET", path + "/versions", 200);
+    assert.equal(versions.versions[0].content, "one");
+    const { file: dir } = await request(0, "POST", "", 201, { kind: "folder", name: "lib" });
+    const { file: nested } = await request(0, "POST", "", 201, {
+        kind: "folder",
+        name: "nested",
+        parentId: dir._id,
+    });
+    await request(0, "POST", "/" + dir._id + "/transfer", 409, {
+        revision: 0,
+        parentId: nested._id,
+    });
+    await request(2, "GET", path + "/versions", 404);
+    await request(1, "POST", path + "/transfer", 200, {
+        revision: versions.revision,
+        parentId: nested._id,
+    });
+    const copy = await request(1, "POST", "/" + dir._id + "/transfer", 201, {
+        revision: 0,
+        copy: true,
+        parentId: null,
+    });
+    assert.equal(copy.file.name, "lib-copy");
+    assert.equal(copy.file.copied.length, 3);
+    await request(1, "DELETE", "/" + copy.file._id, 409, {
+        revision:0, recursive:true, expected:[copy.file._id],
+    });
+    await request(1, "DELETE", "/" + copy.file._id, 200, {
+        revision:0, recursive:true, expected:copy.file.copied,
+    });
+    await request(0, "DELETE", "/" + dir._id, 200, { revision: 0, recursive: true });
+    await request(1, "GET", path, 404);
+    await request(1, "POST", "/" + dir._id + "/restore", 200, {});
+    assert.equal((await request(1, "GET", path, 200)).file.content, "two");
     await Room.updateOne({ _id: room._id }, { status: "ended" });
     await request(0, "POST", "", 403, { name: "new.js" });
 });

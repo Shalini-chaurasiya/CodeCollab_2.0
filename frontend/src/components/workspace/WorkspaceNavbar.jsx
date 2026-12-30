@@ -1,4 +1,5 @@
 import {
+    Presentation,
     ArrowLeft,
     Code2,
     Save,
@@ -18,6 +19,8 @@ import { languages } from "./languages";
 
 export default function WorkspaceNavbar({
     unread,
+    sharing,
+    inCall,
     room,
     presence,
     onBack,
@@ -59,7 +62,8 @@ export default function WorkspaceNavbar({
                 >
                     <span>{fs.active?.local ? "Download" : "Save"}</span>
                 </Tool>
-                <Tool icon={Play} label="Run code" onClick={run}>
+                {!fs.preview&&<Tool icon={Presentation} label="Board" onClick={()=>modal("Board")}><span>Board</span></Tool>}
+                <Tool icon={Play} disabled={fs.locked||fs.preview} label="Run code" onClick={run}>
                     <span>Run</span>
                 </Tool>
                 <Tool
@@ -81,26 +85,27 @@ export default function WorkspaceNavbar({
                 <Tool
                     icon={Video}
                     label={room.videoEnabled === false ? "Video disabled by host" : "Video call"}
-                    disabled={fs.locked || room.videoEnabled === false}
-                    active={panel === "Video"}
+                    disabled={fs.preview || fs.locked || room.videoEnabled === false}
+                    active={inCall || panel === "Video"}
                     onClick={() => show("Video")}
                 />
                 <Tool
                     icon={Phone}
-                    disabled={fs.locked}
+                    disabled={fs.preview || fs.locked || room.videoEnabled === false}
                     label="Voice call"
                     active={panel === "Voice"}
                     onClick={() => show("Voice")}
                 />
                 <Tool
                     icon={MonitorUp}
-                    disabled={fs.locked}
-                    label="Screen sharing"
+                    disabled={fs.preview || fs.locked || room.videoEnabled === false}
+                    active={sharing}
+                    label={sharing ? "Stop screen sharing" : "Screen sharing"}
                     onClick={() => show("Share")}
                 />
                 <Tool
                     icon={MessageSquare}
-                    disabled={fs.preview || (fs.locked && presence?.status !== "Room ended")}
+                    disabled={fs.preview || presence?.status==="Room access denied"}
                     label="Chat"
                     active={panel === "Chat"}
                     onClick={() => show("Chat")}

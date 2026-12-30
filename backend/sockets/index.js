@@ -1,3 +1,6 @@
+import { BOARD_PAGES } from "../config/board.js";
+import BoardRoom from "../models/Room.js";
+import videoSockets from "./videoSocket.js";
 import { drainChat } from "../controllers/messageController.js";
 import chatSockets from "./chatSocket.js";
 import editorSockets from "./editorSocket.js";
@@ -9,6 +12,7 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     const io = createSocketServer(server);
     redis?.install(io);
     const rooms = roomSockets(io, redis);
+    const video = presenceOnly ? null : videoSockets(io);
     if (redis) {
         io.on("workspace:end", rooms.end);
         io.on("workspace:refresh", rooms.refresh);
@@ -22,8 +26,16 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     app.locals.workspaceSockets = {
         drain: () => Promise.all([editors.drain(), drainChat()]),
         end(id) {
+            video?.end(String(id));
             notify("workspace:end", id);
             rooms.end(id);
+        },
+        boardInvite(id,name){io.local.to("workspace:"+id).emit("board:invite",{roomId:String(id),name})},
+        studio(id,topic) {
+            io.local.to("workspace:"+id).emit("studio:changed",{roomId:String(id),topic});
+        },
+        tree(id, data) {
+            io.local.to("workspace:" + id).emit("files:changed", { ...data, roomId:String(id) });
         },
         invalidate: editors.invalidate,
         refresh(id) {
@@ -40,6 +52,35 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     io.use(socketAuth);
     io.on("connection", (socket) => {
         rooms.register(socket);
+        let lastCursor=0,lastInk=0;
+socket.on("board:live",async data=>{
+ const roomId=socket.data.roomId,id=socket.data.user.id;
+ if(presenceOnly||!roomId||data?.roomId!==roomId||!Number.isInteger(data.page)||data.page<1||data.page>BOARD_PAGES||Date.now()-lastInk<65)return;
+ lastInk=Date.now();
+ const message={page:data.page,id:socket.id,user:id,name:socket.data.user.name,roomId,open:data.open!==false};
+ const emit=()=>socket.local.to("workspace:"+roomId).volatile.emit("board:live",message);
+ if(!data.ink)return emit();
+ const {points,color,width,type}=data.ink;
+ if(!Array.isArray(points)||!points.length||points.length>160||!points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&n>=0&&n<=1200))||
+ typeof color!=="string"||!/^#[a-f0-9]{6}$/i.test(color)||!Number.isInteger(width)||width<1||width>16||!["draw","highlight","laser"].includes(type))return;
+ try{
+ const room=await BoardRoom.findById(roomId).select("host participants coHosts viewers writers teaching status").lean();
+ if(!room||room.status!=="active"||socket.data.roomId!==roomId)return;
+ const has=key=>room[key]?.some(v=>String(v)===String(id));
+ const host=String(room.host)===String(id);
+ if(!host&&(!has("participants")||has("viewers")||(room.teaching&&!has("writers")&&!has("coHosts"))))return;
+ message.ink={points,color,width,type};emit();
+ }catch{/* Transient preview only. */}
+});
+        socket.on("board:cursor", data=>{
+            const roomId=socket.data.roomId;
+            if(!roomId||Date.now()-lastCursor<120||data?.roomId!==roomId ||
+                ![data.x,data.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1200))return;
+            lastCursor=Date.now();
+            socket.local.to("workspace:"+roomId).volatile.emit("board:cursor",{roomId,x:data.x,y:data.y,name:socket.data.user.name,id:socket.id,
+                page:Number.isInteger(data.page)&&data.page>=1&&data.page<=BOARD_PAGES?data.page:1,laser:data.laser===true});
+        });
+        video?.register(socket);
         if (!presenceOnly) chat.register(socket);
         if (presenceOnly) {
             const reject = (...args) => {

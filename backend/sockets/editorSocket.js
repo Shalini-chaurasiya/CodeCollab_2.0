@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
 import Room from "../models/Room.js";
-import File from "../models/File.js";
+import File, { checkpoint } from "../models/File.js";
 import { checkSession } from "../middleware/socketAuthMiddleware.js";
 
 const channel = (id) => "workspace:" + id;
@@ -12,6 +12,33 @@ const maxText = 65536;
 // Serialize opens and edits per file. MongoDB revision checks also guard REST writes.
 export default function editorSockets(io) {
     const tasks = new Map();
+    // Keep editor activity on the document owner. Never include document bytes.
+    const activity = new Map();
+    function announce(socket, file, position = {}) {
+        const previous = activity.get(socket.id);
+        const item = {
+            roomId: file.roomId,
+            fileId: file.fileId,
+            peer: socket.id,
+            userId: socket.data.user.id,
+            name: socket.data.user.name,
+            head: 0,
+            line: 1,
+            ...position,
+        };
+        if (!file.fileId && !previous) return;
+        if (file.fileId) activity.set(socket.id, item);
+        else activity.delete(socket.id);
+        io.local.to(channel(item.roomId)).emit("editor:activity", item);
+    }
+    io.sockets.adapter.on("leave-room", (room, sid) => {
+        const item = activity.get(sid);
+        if (!item || channel(item.roomId) !== room) return;
+        activity.delete(sid);
+        const client = io.sockets.sockets.get(sid);
+        if (client) delete client.data.editing;
+        io.local.to(room).emit("editor:activity", { ...item, fileId: null });
+    });
     function serialize(id, task) {
         const previous = tasks.get(id) || Promise.resolve();
         const current = previous.catch(() => {}).then(task);
@@ -23,6 +50,19 @@ export default function editorSockets(io) {
 
     function register(socket) {
         let lastCursor = 0;
+        let timer;
+        socket.on("editor:activity", (data, ack) => {
+            if (typeof ack !== "function") return;
+            const id = socket.data.roomId;
+            if (
+                !id ||
+                data?.roomId !== id ||
+                !socket.rooms.has(channel(id)) ||
+                socket.data.expiresAt <= Date.now()
+            )
+                return ack([]);
+            ack([...activity.values()].filter((row) => row.roomId === id));
+        });
         // Only deliver live traffic to authorized peers viewing this document.
         function peers(file, event, data) {
             for (const id of io.sockets.adapter.rooms.get(channel(file.roomId)) || []) {
@@ -42,7 +82,10 @@ export default function editorSockets(io) {
         function clear() {
             const current = socket.data.editing;
             if (!current) return;
+            clearTimeout(timer);
+            timer = null;
             delete socket.data.editing;
+            announce(socket, { roomId: current.roomId, fileId: null });
             peers(current, "editor:cursor", { ...current, peer: socket.id, clear: true });
         }
         socket.on("disconnecting", clear);
@@ -63,6 +106,18 @@ export default function editorSockets(io) {
             const { anchor, head } = payload;
             if (![anchor, head].every((n) => Number.isInteger(n) && n >= 0 && n <= maxText)) return;
             lastCursor = Date.now();
+            const line =
+                Number.isInteger(payload.line) && payload.line > 0 && payload.line <= maxText + 1
+                    ? payload.line
+                    : null;
+            // Coalesce cursor motion for users viewing other files.
+            socket.data.position = { head, line };
+            if (!timer)
+                timer = setTimeout(() => {
+                    timer = null;
+                    if (socket.data.editing === state && socket.data.roomId === state.roomId)
+                        announce(socket, state, socket.data.position);
+                }, 160);
             const { id, name } = socket.data.user;
             peers(state, "editor:cursor", {
                 ...state,
@@ -99,6 +154,7 @@ export default function editorSockets(io) {
                     const authorized = await Room.exists({
                         _id: roomId,
                         status: "active",
+                        ...(action === "update" ? { viewers: { $ne: user } } : {}),
                         $or: [{ host: user }, { participants: user }],
                     });
                     if (!authorized || !active()) return fail("DENIED");
@@ -106,7 +162,7 @@ export default function editorSockets(io) {
                         _id: fileId,
                         roomId,
                         kind: { $ne: "folder" },
-                    }).select("content revision +yState +yEpoch");
+                    }).select("content revision +yState +yEpoch +checkpointAt");
                     if (!file || !active()) return fail("MISSING");
                     const doc = new Y.Doc();
                     try {
@@ -127,6 +183,7 @@ export default function editorSockets(io) {
                             if (!active()) return fail("DENIED");
                             clear();
                             socket.data.editing = { roomId, fileId, epoch: key };
+                            announce(socket, socket.data.editing);
                             return { success: true, state, epoch: key, revision: file.revision };
                         }
                         if (epoch !== file.yEpoch) return fail("CONFLICT");
@@ -154,10 +211,18 @@ export default function editorSockets(io) {
                         if (Buffer.byteLength(content) > maxText || state.length > 2048000)
                             return fail("LIMIT");
                         if (!active()) return fail("DENIED");
+                        const snapshot =
+                            !file.checkpointAt || Date.now() - file.checkpointAt.getTime() >= 30000;
                         const result = await File.updateOne(
                             { ...filter, yEpoch: epoch },
                             {
-                                $set: { content, yState: state, updatedBy: user },
+                                ...(snapshot ? { $push: checkpoint(file) } : {}),
+                                $set: {
+                                    content,
+                                    yState: state,
+                                    updatedBy: user,
+                                    ...(snapshot ? { checkpointAt: new Date() } : {}),
+                                },
                                 $inc: { revision: 1 },
                             },
                         );
@@ -182,6 +247,14 @@ export default function editorSockets(io) {
     }
 
     function invalidate(roomId, fileId) {
+        for (const item of activity.values()) {
+            if (item.roomId !== String(roomId) || item.fileId !== String(fileId)) continue;
+            const socket = io.sockets.sockets.get(item.peer);
+            if (socket) {
+                delete socket.data.editing;
+                announce(socket, { roomId: item.roomId, fileId: null });
+            }
+        }
         io.local.to(channel(roomId)).emit("editor:invalidate", {
             roomId: String(roomId),
             fileId: String(fileId),

@@ -60,6 +60,29 @@
         padding: 4px;
         border-radius: 5px;
     }
+    & .chat-composer {
+        position: relative;
+    }
+    & .chat-emojis {
+        position: absolute;
+        z-index: 2;
+        inset: auto 0 43px;
+        max-height: min(260px, 40vh);
+        overflow: auto;
+        padding: 8px;
+        border: 1px solid #524471;
+        border-radius: 12px;
+        background: #211d35;
+        box-shadow: 0 8px 24px #08051580;
+    }
+    & .chat-emojis button {
+        font-size: 18px;
+        line-height: 32px;
+        border-radius: 7px;
+    }
+    & .chat-emojis button:is(:hover, :focus-visible) {
+        background: #513c80;
+    }
     & .chat-stream {
         flex: 1;
         min-height: 0;

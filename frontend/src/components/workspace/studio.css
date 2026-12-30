@@ -1,0 +1,109 @@
+.cc-ide dialog[aria-label="Workspace tools"] {
+    width: min(840px, 94vw);
+    max-width: 94vw;
+}
+.cc-ide dialog[aria-label="Workspace tools"] > section {
+    width: 100%;
+}
+.cc-ide .studio {
+    max-height: 78vh;
+    overflow: auto;
+    padding: 12px;
+}
+.cc-ide .studio-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    padding: 7px;
+}
+.cc-ide .studio-row strong {
+    margin-right: auto;
+}
+.cc-ide .studio button,
+.cc-ide .zen-exit {
+    padding: 7px 11px;
+    border-radius: 7px;
+    background: #2a263f;
+    color: #ece8ff;
+    cursor: pointer;
+}
+.cc-ide .studio button:is(:hover, [aria-pressed="true"]) {
+    background: #6443bd;
+}
+.cc-ide .studio pre,
+.cc-ide .run-text,
+.cc-ide .run-text pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    padding: 12px;
+    font: 13px/1.6 monospace;
+}
+.cc-ide .studio textarea {
+    width: 100%;
+    min-height: 84px;
+    background: #131525;
+    color: #e8e6ff;
+    border: 1px solid #494261;
+    border-radius: 8px;
+    padding: 10px;
+}
+.cc-ide .studio input[type="color"] {
+    width: 45px;
+}
+.cc-ide .studio input[type="checkbox"] {
+    width: auto;
+}
+.cc-ide .studio-list {
+    max-height: 30vh;
+    overflow: auto;
+}
+.cc-ide .studio-list > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px;
+    overflow-wrap: anywhere;
+}
+.cc-ide .studio-record {
+    border-top: 1px solid #655d87;
+    padding: 10px;
+}
+.cc-ide .compare-source {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+.cc-ide .board-pointer {
+    position: absolute;
+    pointer-events: none;
+    background: #7444d5;
+    padding: 3px;
+    color: white;
+    border-radius: 5px;
+}
+.cc-ide.zen .desk > :is(.side, .rail),
+.cc-ide.zen .desk .bottom,
+.cc-ide.zen footer {
+    display: none !important;
+}
+.cc-ide.zen .zen-exit {
+    position: absolute;
+    right: 10px;
+    bottom: 14px;
+    z-index: 20;
+}
+
+.cc-ide .chat-actions button[aria-pressed="true"],
+.cc-ide .room-chat button[aria-pressed="true"] {
+    background: #7147ca;
+    border-radius: 4px;
+}
+.cc-ide .console-panel .run-text {
+    flex: 1;
+    min-height: 0;
+}
+.cc-ide .rtc-tile.speaking {
+    outline: 2px solid #42dab3;
+    outline-offset: -3px;
+}

@@ -14,7 +14,7 @@ export default function roomSockets(io, redis) {
     async function roster(roomId) {
         if (reads.has(roomId)) return reads.get(roomId);
         const query = (async () => {
-            const room = await Room.findById(roomId).select("host status participants").lean();
+            const room = await Room.findById(roomId).select("host status participants viewers coHosts").lean();
             if (!room) return null;
             const people = await User.find({ _id: { $in: [room.host, ...room.participants] } })
                 .select("_id name avatar")
@@ -26,6 +26,7 @@ export default function roomSockets(io, redis) {
                     id: String(u._id),
                     name: u.name,
                     avatar: u.avatar || "",
+                    role: String(u._id)===String(room.host)?'host':room.coHosts?.some(id=>String(id)===String(u._id))?'co-host':room.viewers?.some(id=>String(id)===String(u._id))?'viewer':'editor',
                 })),
             };
         })();
@@ -59,6 +60,7 @@ export default function roomSockets(io, redis) {
 
     function register(socket) {
         let editorBudget = 50;
+        let callBudget = 120;
         let chain = Promise.resolve(),
             budget = 20,
             last = Date.now();
@@ -66,8 +68,11 @@ export default function roomSockets(io, redis) {
             const now = Date.now();
             budget = Math.min(20, budget + (now - last) / 500);
             editorBudget = Math.min(50, editorBudget + (now - last) / 30);
+            callBudget = Math.min(120, callBudget + (now - last) / 50);
             last = now;
-            const remaining = String(packet[0]).startsWith("editor:") ? --editorBudget : --budget;
+            const event = String(packet[0]);
+            const remaining = (event.startsWith("editor:") || event==="board:cursor" || event==="board:live") ? --editorBudget :
+                /^call:(ice|offer|answer|restart)$/.test(event) ? --callBudget : --budget;
             if (remaining < 0) {
                 socket.emit(
                     "room:error",

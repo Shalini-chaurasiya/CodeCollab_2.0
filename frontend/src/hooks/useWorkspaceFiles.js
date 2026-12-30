@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import fileService from "../services/fileService";
 import { getFileLanguage } from "../utils/languageConfig";
 
@@ -28,9 +28,10 @@ export default function useWorkspaceFiles(
     locked = false,
     shared = false,
     binding = null,
+    socket = null,
 ) {
     const preview = sample !== undefined;
-    const api = fileService(roomId);
+    const api = useMemo(() => fileService(roomId), [roomId]);
     const [files, setFiles] = useState(() =>
         preview
             ? [
@@ -122,12 +123,182 @@ export default function useWorkspaceFiles(
     const [error, setError] = useState("");
     const edits = useRef(0);
     const lock = useRef(false);
-    const active = files.find((f) => f._id === current);
+    const active =
+        files.find((f) => f._id === current) ||
+        (current ? docs.find((f) => tabs.includes(f._id)) : undefined);
     const dirty = files.filter((f) => f.livePending || f.content !== f.saved);
     const pending =
         dirty.length > 0 || files.some((f) => f.local && !f.source && f.kind !== "folder");
 
+    const [git,setGit] = useState({});
+    const [recent, setRecent] = useState([]);
+    const [closed, setClosed] = useState([]);
+    const [pins, setPins] = useState([]);
+    const [toast, setToast] = useState("");
+    const [undoStack, remember] = useState([]);
+    const [clipboard, clip] = useState(null);
+    const syncToken = useRef(0);
+    const cancelSync = useCallback(() => {
+        syncToken.current++;
+    }, []);
+    const record = (step) => remember((old) => [step, ...old].slice(0, 20));
+    const sorted = [...docs].sort((a, b) => {
+        const rank = (f) => (recent.includes(f._id) ? recent.indexOf(f._id) : Infinity);
+        return rank(a) - rank(b);
+    });
+
+    // Fetch authoritative metadata after reconnect or a burst of tree mutations.
+    // An active Yjs model owns its buffer. Never replace queued edits with a list response.
+    const reconcile = useCallback(async () => {
+        const token = ++syncToken.current;
+        const rows = await fileService(roomId).list();
+        if (token !== syncToken.current) return;
+        const index = new Map(rows.map((row) => [row._id, row]));
+        setFiles((old) => {
+            const next = [];
+            const seen = new Set();
+            for (const f of old) {
+                if (f.local) {
+                    next.push(f);
+                    continue;
+                }
+                const row = index.get(f._id);
+                const draft = f.livePending || f.content !== f.saved;
+                if (!row) {
+                    if (draft)
+                        next.push({
+                            ...f,
+                            local: true,
+                            _id: crypto.randomUUID(),
+                            parentId: null,
+                            liveReady: false,
+                            livePending: null,
+                            name: "Recovered-" + f.name,
+                        });
+                    continue;
+                }
+                seen.add(f._id);
+                if (row.revision < f.revision) next.push(f);
+                else if (draft || (f.liveReady && !f.liveError)) {
+                    next.push({
+                        ...f,
+                        revision: row.revision,
+                        name: row.name,
+                        parentId: row.parentId,
+                        language: row.language,
+                    });
+                } else
+                    next.push({
+                        ...stored(row),
+                        reloadId: f.liveError ? crypto.randomUUID() : f.reloadId,
+                    });
+            }
+            return [...next, ...rows.filter((row) => !seen.has(row._id)).map(stored)];
+        });
+        setParentId((old) => (old && /^[a-f0-9]{24}$/.test(old) && !index.has(old) ? null : old));
+    }, [roomId]);
+
+    useEffect(() => {
+        if (!socket || preview || locked) return;
+        let timer;
+        let alive = true;
+        const refreshTree = (event) => {
+            if (event && event.roomId !== roomId) return;
+            if (event) setToast(event.action + " " + event.name);
+            clearTimeout(timer);
+            timer = setTimeout(
+                () =>
+                    reconcile().catch(() => {
+                        if (alive) setError("File list unavailable. Refresh to retry.");
+                    }),
+                150,
+            );
+        };
+        socket.on("files:changed", refreshTree);
+        refreshTree();
+        return () => {
+            alive = false;
+            clearTimeout(timer);
+            cancelSync();
+            socket.off("files:changed", refreshTree);
+        };
+    }, [socket, roomId, locked, preview, reconcile, cancelSync]);
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(""), 2800);
+        return () => clearTimeout(timer);
+    }, [toast]);
+
+    function reorder(from, to) {
+        setTabs((old) => {
+            if (!old.includes(from) || !old.includes(to)) return old;
+            const next = old.filter((id) => id !== from);
+            next.splice(old.indexOf(to), 0, from);
+            return next;
+        });
+    }
+    function togglePin(id) {
+        setPins((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
+    }
+    function reopen() {
+        const id = closed.find((x) => docs.some((f) => f._id === x) && !tabs.includes(x));
+        if (id) {
+            setClosed((old) => old.filter((x) => x !== id));
+            open(id);
+        }
+    }
+    function branch(entry) {
+        const result = [entry];
+        for (const node of result) result.push(...files.filter((f) => f.parentId === node._id));
+        return result;
+    }
+    function transfer(source, parent, copy = false) {
+        return perform(async () => {
+            if (
+                !source ||
+                source.local ||
+                preview ||
+                folders.some((f) => f._id === parent && f.local)
+            )
+                throw Error("Move and copy are available between shared workspace folders.");
+            if (branch(source).some((f) => f.livePending))
+                throw Error("Wait for pending saves first.");
+            const file = await api.transfer(source, parent, copy);
+            record(
+                copy
+                    ? { type: "remove", file, copied: file.copied }
+                    : { type: "move", file, parent: source.parentId ?? null },
+            );
+            if (!copy) clip(null);
+            setParentId(parent);
+            await reconcile();
+        });
+    }
+    function restore(file) {
+        return perform(async () => {
+            const item = await api.restore(file);
+            await reconcile();
+            remember((old) => old.filter((step) => step.file._id !== file._id));
+            if (item.kind !== "folder") open(item._id);
+        });
+    }
+    function undoTree() {
+        const step = undoStack[0];
+        if (!step) return;
+        return perform(async () => {
+            const f = step.file;
+            if (step.type === "restore") await api.restore(f);
+            if (step.type === "move") await api.transfer(f, step.parent, false);
+            if (step.type === "rename") await api.rename(f, step.name);
+            if (step.type === "remove") await api.remove(f, !!step.copied, step.copied);
+            remember((old) => old.slice(1));
+            await reconcile();
+        });
+    }
+
     async function open(id) {
+        setRecent((old) => [id, ...old.filter((x) => x !== id)].slice(0, 40));
         const file = files.find((row) => row._id === id);
         if (file?.source && file.content === undefined) {
             try {
@@ -140,10 +311,13 @@ export default function useWorkspaceFiles(
         }
         setTabs((old) => (old.includes(id) ? old : [...old, id]));
         setCurrent(id);
+        if (file) setParentId(file.parentId ?? null);
     }
 
     function close(ids) {
         // Closing a tab never removes the buffer from the explorer.
+        setClosed((old) => [...ids, ...old].slice(0, 40));
+        setPins((old) => old.filter((id) => !ids.includes(id)));
         const left = tabs.filter((id) => !ids.includes(id));
         setTabs(left);
         if (!left.includes(current)) setCurrent(left.at(-1));
@@ -166,7 +340,19 @@ export default function useWorkspaceFiles(
             return;
         }
         if ("content" in patch) edits.current++;
-        setFiles((old) => old.map((f) => (f._id === id ? { ...f, ...patch } : f)));
+        setFiles((old) =>
+            old.map((f) =>
+                f._id === id
+                    ? {
+                          ...f,
+                          ...patch,
+                          ...(patch.revision != null && f.revision != null
+                              ? { revision: Math.max(f.revision, patch.revision) }
+                              : {}),
+                      }
+                    : f,
+            ),
+        );
     }
 
     function load(rows) {
@@ -296,6 +482,17 @@ export default function useWorkspaceFiles(
         return () => clearTimeout(timer);
     });
 
+    // Discover new shared files without reloading existing models or pending Yjs edits.
+    async function discoverFiles() {
+        if (preview || locked) return;
+        const rows = await api.list();
+        setFiles((old) => {
+            const known = new Set(old.map((file) => file._id));
+            const added = rows.filter((file) => !known.has(file._id));
+            return added.length ? [...old, ...added.map(stored)] : old;
+        });
+    }
+
     function refresh() {
         if (preview) return;
         perform(async () => {
@@ -337,6 +534,7 @@ export default function useWorkspaceFiles(
             }
             if (rename) {
                 const result = preview || local ? source : await api.rename(source, name);
+                if (!local && !preview) record({ type: "rename", file: result, name: source.name });
                 replace(source._id, {
                     name,
                     language: getFileLanguage(name),
@@ -356,7 +554,10 @@ export default function useWorkspaceFiles(
                               language: getFileLanguage(name),
                           }
                         : await api.create(name, content, parent, kind);
-                setFiles((old) => [...old, stored(file)]);
+                if (!local && !preview) record({ type: "remove", file });
+                setFiles((old) =>
+                    old.some((row) => row._id === file._id) ? old : [...old, stored(file)],
+                );
                 setParentId(folder ? file._id : parent);
                 if (!folder) open(file._id);
             }
@@ -382,32 +583,47 @@ export default function useWorkspaceFiles(
     }
 
     function remove(f) {
-        if (files.some((row) => row.parentId === f._id))
-            return setError("Empty this folder before deleting it.");
-        if (
-            !window.confirm(
-                f.local
-                    ? "Remove " +
-                          f.name +
-                          " from this workspace? Unsaved edits will be lost. The disk copy stays untouched."
-                    : "Delete " + f.name + " and any unsaved edits permanently?",
-            )
-        )
-            return;
-        perform(async () => {
+        return perform(async () => {
+            const items = branch(f);
+            if (items.some((row) => row.livePending))
+                throw Error("Wait for the file to finish saving.");
+            const ids = new Set(items.map((row) => row._id));
             setDeleting(f._id);
             try {
-                if (!preview && !f.local) await api.remove(f);
+                if (!preview && !f.local) {
+                    await api.remove(f, true);
+                    record({ type: "restore", file: f });
+                }
             } finally {
                 setDeleting(null);
             }
-            setFiles((old) => old.filter((row) => row._id !== f._id));
-            if (parentId === f._id) setParentId(f.parentId ?? null);
-            close([f._id]);
+            setFiles((old) => old.filter((row) => !ids.has(row._id)));
+            if (ids.has(parentId)) setParentId(f.parentId ?? null);
+            close([...ids]);
         });
     }
 
     return {
+        roomId,
+        api,
+        reconcile,
+        toast,
+        setToast,
+        perform,
+        branch,
+        transfer,
+        restore,
+        clipboard,
+        clip,
+        undoTree,
+        undoStep: undoStack[0],
+        sorted,
+        recent,
+        reopen,
+        pins,
+        togglePin,
+        reorder,
+        git,setGit,
         files: docs,
         entries: files,
         closeLocal,
@@ -418,11 +634,14 @@ export default function useWorkspaceFiles(
         openLocal,
         active,
         open,
-        tabs,
+        tabs: tabs
+            .filter((id) => docs.some((f) => f._id === id))
+            .sort((a, b) => Number(pins.includes(b)) - Number(pins.includes(a))),
         close,
         replace,
         save,
         refresh,
+        discoverFiles,
         nameAction,
         remove,
         busy,

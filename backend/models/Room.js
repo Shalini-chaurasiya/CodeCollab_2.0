@@ -47,6 +47,17 @@ const roomSchema = new mongoose.Schema(
             }
         ],
 
+        locked: {type:Boolean, default:false},
+        teaching:{type:Boolean,default:false},
+        lessonPage:{type:Number,default:1},
+        writers:[mongoose.Schema.Types.ObjectId],
+        writeRequests:[mongoose.Schema.Types.ObjectId],
+        coHosts:[{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
+        viewers:[{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
+        blocked:[{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
+        inviteHash:{type:String, select:false},
+        inviteUntil:Date,
+        activity:[{_id:false,actor:String,action:String,at:Date}],
         joinRequests: [
             {
                 type: mongoose.Schema.Types.ObjectId,

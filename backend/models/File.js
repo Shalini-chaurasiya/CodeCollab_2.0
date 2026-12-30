@@ -30,6 +30,13 @@ const fileSchema = new mongoose.Schema(
             default: "plaintext",
         },
 
+        trashRoot: { type: mongoose.Schema.Types.ObjectId, default: null },
+        deletedAt: Date,
+        versions: {
+            type: [{ _id: false, content: String, revision: Number, at: Date }],
+            select: false,
+        },
+        checkpointAt: { type: Date, select: false },
         yState: { type: Buffer, select: false },
         yEpoch: { type: String, select: false },
 
@@ -70,6 +77,23 @@ const fileSchema = new mongoose.Schema(
 // Prevent duplicate filenames within the same directory
 
 fileSchema.index({ roomId: 1, nameKey: 1 }, { unique: true });
+
+fileSchema.index({ roomId: 1, trashRoot: 1 });
+fileSchema.pre(
+    ["find", "findOne", "findOneAndUpdate", "updateOne", "updateMany", "countDocuments"],
+    function () {
+        if (!Object.hasOwn(this.getFilter(), "trashRoot")) this.where({ trashRoot: null });
+    },
+);
+
+export function checkpoint(file) {
+    return {
+        versions: {
+            $each: [{ content: file.content, revision: file.revision, at: new Date() }],
+            $slice: -20,
+        },
+    };
+}
 
 const File = mongoose.model("File", fileSchema);
 

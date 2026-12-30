@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion as Motion } from "framer-motion";
 import { X } from "lucide-react";
 
@@ -83,7 +83,11 @@ export function Dialog({ title, close, children }) {
 
 export function Picker({ items, choose }) {
     const [query, search] = useState("");
-    const matches = items.filter(([text]) => text.toLowerCase().includes(query.toLowerCase()));
+    const terms = query.toLowerCase().trim().split(/\s+/);
+    const matches = items.filter(([text]) =>
+        terms.every((term) => text.toLowerCase().includes(term)),
+    );
+    const [cursor, move] = useState(0);
     return (
         <div className="stack">
             <input
@@ -91,13 +95,31 @@ export function Picker({ items, choose }) {
                 aria-label="Filter results"
                 placeholder="Type to filter…"
                 value={query}
-                onChange={(e) => search(e.target.value)}
+                onChange={(e) => {
+                    search(e.target.value);
+                    move(0);
+                }}
                 onKeyDown={(e) => {
-                    if (e.key === "Enter" && matches.length) choose(matches[0][1]);
+                    if (!matches.length) return;
+                    if (e.key === "Enter") choose(matches[cursor]?.[1] ?? matches[0][1]);
+                    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        const next =
+                            (cursor + (e.key === "ArrowDown" ? 1 : -1) + matches.length) %
+                            matches.length;
+                        move(next);
+                        e.currentTarget.parentElement
+                            .querySelectorAll("button")
+                            .item(next)?.scrollIntoView({ block: "nearest" });
+                    }
                 }}
             />
-            {matches.map(([name, id]) => (
-                <button key={id} onClick={() => choose(id)}>
+            {matches.map(([name, id], index) => (
+                <button
+                    style={index === cursor ? { background: "#412d6d" } : undefined}
+                    key={id}
+                    onClick={() => choose(id)}
+                >
                     {name}
                 </button>
             ))}

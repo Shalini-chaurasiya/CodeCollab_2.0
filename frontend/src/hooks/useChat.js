@@ -11,6 +11,7 @@ function merge(list, additions) {
 }
 
 export default function useChat(room, socket, user, open, ended = false) {
+    const [pins,filterPins]=useState(false);
     const [messages, setMessages] = useState([]);
     const [pending, setPending] = useState([]);
     const [unread, setUnread] = useState(0);
@@ -56,7 +57,7 @@ export default function useChat(room, socket, user, open, ended = false) {
             setTimeout(
                 async () => {
                     try {
-                        const data = await history(room, { q: query });
+                        const data = await history(room, { q: query,pinned:pins?"1":undefined });
                         if (!active()) return;
                         setMessages((old) => merge(data.messages, old));
                         setUnread(data.unread);
@@ -89,8 +90,8 @@ export default function useChat(room, socket, user, open, ended = false) {
             if (m.roomId !== room) return;
             if (m.sender?._id === user)
                 setPending((old) => old.filter((p) => p.clientId !== m.clientId));
-            if (open && !query) setMessages((old) => merge(old, [m]));
-            if (open && query) reload();
+            if (open && !query && !pins) setMessages((old) => merge(old, [m]));
+            if (open && (query||pins)) reload();
             if (!m.edited || m.deleted) scheduleCount();
         }
         function read(data) {
@@ -128,7 +129,7 @@ export default function useChat(room, socket, user, open, ended = false) {
             for (const [name, fn] of Object.entries(events)) socket?.off("chat:" + name, fn);
             window.removeEventListener("focus", count);
         };
-    }, [room, socket, user, open, query, revision, count, reload]);
+    }, [room, socket, user, open, query, revision, count, reload,pins]);
 
     async function older() {
         if (!before || paging.current) return;
@@ -136,7 +137,7 @@ export default function useChat(room, socket, user, open, ended = false) {
         paging.current = true;
         setLoading(true);
         try {
-            const data = await history(room, { before, q: query });
+            const data = await history(room, { before, q: query,pinned:pins?"1":undefined });
             if (token !== generation.current) return;
             setBefore(data.before);
             setMessages((old) => merge(data.messages, old));
@@ -154,7 +155,7 @@ export default function useChat(room, socket, user, open, ended = false) {
             if (
                 (!socket && !ended) ||
                 !m ||
-                query ||
+                pins || query ||
                 document.hidden ||
                 m.sequence <= lastRead.current
             )
@@ -170,7 +171,7 @@ export default function useChat(room, socket, user, open, ended = false) {
                 setError("Read status could not be saved.");
             }
         },
-        [socket, room, query, count, ended],
+        [socket, room, query, count, ended,pins],
     );
     async function send(draft) {
         const item = { ...draft, clientId: draft.clientId || crypto.randomUUID(), failed: false };
@@ -178,7 +179,7 @@ export default function useChat(room, socket, user, open, ended = false) {
         try {
             const saved = await submit(socket, room, "send", item);
             setPending((old) => old.filter((p) => p.clientId !== item.clientId));
-            if (!query) setMessages((old) => merge(old, [saved]));
+            if (!query && !pins) setMessages((old) => merge(old, [saved]));
         } catch {
             setPending((old) =>
                 old.map((p) => (p.clientId === item.clientId ? { ...p, failed: true } : p)),
@@ -195,7 +196,7 @@ export default function useChat(room, socket, user, open, ended = false) {
         }
     }
     return {
-        messages,
+        messages,pins,filterPins,
         pending,
         unread,
         before,

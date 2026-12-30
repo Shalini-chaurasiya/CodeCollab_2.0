@@ -40,12 +40,21 @@ export default function MessageBubble({ message: m, chat, host, target, compose,
                     ) : (
                         <div className="whitespace-pre-wrap">{m.content}</div>
                     )}
+                    {m.pinned && <small>📌 Pinned</small>}
+                    {chat.socket && !chat.viewer && <div className="flex flex-wrap items-center gap-2">
+                        {["👍","❤️","😂","🚀","🎉"].map(emoji=>{
+                            const hits=(m.reactions||[]).filter(r=>r.emoji===emoji);
+                            return <button key={emoji} aria-label={"React "+emoji} aria-pressed={hits.some(r=>r.user===chat.user)}
+                                onClick={()=>chat.modify("reaction",m._id,emoji)}>{emoji}{hits.length||""}</button>;
+                        })}
+                        {chat.manager && <button onClick={()=>chat.modify("pin",m._id)}>{m.pinned?"Unpin":"Pin"}</button>}
+                    </div>}
                     <div className="chat-actions">
                         <small>{m.edited ? "Edited" : mine ? "Sent" : ""}</small>
                         {m.type !== "code" && (
                             <Tool icon={Copy} label="Copy message" onClick={copy} />
                         )}
-                        {chat.socket && (
+                        {chat.socket && !chat.viewer && (
                             <>
                                 <Tool
                                     icon={Reply}

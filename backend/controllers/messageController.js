@@ -8,7 +8,7 @@ const valid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 export async function authorize(room, user, active = false) {
     requireChat(valid(room));
     const data = await Room.findOne({ _id: room, $or: [{ host: user }, { participants: user }] })
-        .select("status host participants")
+        .select("status host participants viewers coHosts")
         .lean();
     requireChat(data, 403);
     requireChat(!active || data.status === "active", 409);
@@ -47,7 +47,7 @@ function present(m) {
         deleted,
         createdAt,
         updatedAt,
-        version: m.__v,
+        version:m.__v, reactions:m.reactions||[], pinned:!!m.pinned,
         replyTo: replyTo && {
             _id: replyTo._id,
             deleted: replyTo.deleted,
@@ -61,6 +61,7 @@ export async function history(room, user, query) {
     const { before, q = "" } = query;
     requireChat(typeof q === "string" && q.length <= 100);
     const filter = { room };
+    if(query.pinned==="1"){filter.pinned=true;filter.deleted=false;}
     if (before !== undefined) {
         requireChat(typeof before === "string" && /^\d{1,15}$/.test(before));
         filter.sequence = { $lt: Number(before) };
@@ -116,9 +117,26 @@ export function drainChat() {
 
 async function applyChange(action, room, user, input, publish) {
     const members = await authorize(room, user, action !== "read");
+    requireChat(action==="read" || !members.viewers?.some(v=>String(v)===String(user)),403);
     const { id, clientId, type = "text", language = "plaintext", replyTo } = input;
     let message, event;
-    if (action === "send") {
+    if(action==="reaction" || action==="pin"){
+        requireChat(valid(id));
+        message=await Message.findOne({_id:id,room,deleted:false});
+        requireChat(message,404);
+        if(action==="pin"){
+            requireChat(String(members.host)===String(user)||members.coHosts?.some(v=>String(v)===String(user)),403);
+            message.pinned=!message.pinned;
+        }else{
+            const emoji=input.content;
+            requireChat(["👍","❤️","😂","🚀","🎉"].includes(emoji));
+            const index=message.reactions.findIndex(r=>r.user===String(user)&&r.emoji===emoji);
+            if(index===-1)message.reactions.push({user:String(user),emoji});
+            else message.reactions.splice(index,1);
+        }
+        await message.save();
+        event="message_updated";
+    }else if (action === "send") {
         requireChat(typeof clientId === "string" && /^[\w-]{1,80}$/.test(clientId));
         requireChat(["text", "code"].includes(type));
         requireChat(typeof language === "string" && /^[a-zA-Z0-9_+#.-]{1,30}$/.test(language));
@@ -178,6 +196,7 @@ async function applyChange(action, room, user, input, publish) {
         } else {
             requireChat(action === "delete");
             message.deleted = true;
+            message.pinned=false;message.reactions=[];
             message.content = "";
             event = "message_deleted";
         }
