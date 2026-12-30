@@ -11,6 +11,7 @@ import User from "../models/User.js";
 import Room from "../models/Room.js";
 import generateToken from "../utils/generateToken.js";
 import attachSockets from "../sockets/index.js";
+import { connectRedis } from "../config/redis.js";
 
 const { io } = createRequire(new URL("../../frontend/package.json", import.meta.url))(
     "socket.io-client",
@@ -43,20 +44,32 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
     });
     const { default: app } = await import("../app.js");
     await mongoose.connect("mongodb://127.0.0.1:27017/" + dbName);
-    const server = createServer(app);
-    const sockets = attachSockets(server, app);
-    const clients = [];
     t.after(async () => {
-        clients.forEach((c) => c.disconnect());
-        await new Promise((resolve) => sockets.close(resolve));
         try {
             if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
         } finally {
             await mongoose.disconnect();
         }
     });
+    const server = createServer(app);
+    const redis = process.env.REDIS_TEST_PORT && await connectRedis({
+        REDIS_ENABLED: "true",
+        REDIS_URL: "redis://127.0.0.1:" + Number(process.env.REDIS_TEST_PORT),
+        REDIS_PREFIX: randomUUID(),
+    });
+    app.locals.redis = redis;
+    const sockets = attachSockets(server, app, redis);
+    const clients = [];
+    t.after(async () => {
+        clients.forEach((c) => c.disconnect());
+        await new Promise((resolve) => sockets.close(resolve));
+        await redis?.close();
+    });
+    await redis?.waitForSubscriptions();
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = "http://127.0.0.1:" + server.address().port;
+    const health = await (await fetch(url + "/api/health")).json();
+    assert.equal(health.redis, redis ? "ready" : "disabled");
     const [host, member, outsider] = await User.create(
         ["Host", "Member", "Pending"].map((name) => ({ name, email: name + "@example.invalid" })),
     );

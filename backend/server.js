@@ -1,6 +1,8 @@
 import "dotenv/config";
 import attachSockets from "./sockets/index.js";
 import http from "http";
+import mongoose from "mongoose";
+import { connectRedis } from "./config/redis.js";
 
 import app from "./app.js";
 import connectDB from "./config/db.js";
@@ -49,7 +51,33 @@ const startServer = async () => {
         console.log("File model initialized successfully");
 
 
-        attachSockets(server, app);
+        if (!["true", "false", undefined].includes(process.env.PRESENCE_ONLY))
+            throw new Error("Invalid PRESENCE_ONLY");
+        const redis = await connectRedis();
+        const presenceOnly = process.env.PRESENCE_ONLY === "true";
+        app.locals.redis = redis;
+        app.locals.presenceOnly = presenceOnly;
+        const io = attachSockets(server, app, redis, presenceOnly);
+        await redis?.waitForSubscriptions();
+
+        let stopping = false;
+        async function shutdown() {
+            if (stopping) return;
+            stopping = true;
+            const limit = setTimeout(() => process.exit(1), 15000);
+            try {
+                await io.close();
+                await app.locals.workspaceSockets.drain();
+                await redis?.close();
+                await mongoose.disconnect();
+                clearTimeout(limit);
+            } catch {
+                console.error("Backend shutdown failed");
+                process.exitCode = 1;
+            }
+        }
+        process.on("SIGINT", shutdown);
+        process.on("SIGTERM", shutdown);
 
         // Start HTTP Server
 
@@ -59,9 +87,8 @@ const startServer = async () => {
 
         });
 
-    } catch (error) {
-
-        console.error("Server startup failed:", error.message);
+    } catch {
+        console.error("Server startup failed. Check database, Redis and authentication configuration.");
 
         process.exit(1);
     }

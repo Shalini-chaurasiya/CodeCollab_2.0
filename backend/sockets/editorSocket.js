@@ -1,4 +1,4 @@
-﻿import * as Y from "yjs";
+import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
 import Room from "../models/Room.js";
 import File from "../models/File.js";
@@ -182,10 +182,10 @@ export default function editorSockets(io) {
     }
 
     function invalidate(roomId, fileId) {
-        io.to(channel(roomId)).emit("editor:invalidate", {
+        io.local.to(channel(roomId)).emit("editor:invalidate", {
             roomId: String(roomId),
             fileId: String(fileId),
         });
     }
-    return { register, invalidate };
+    return { register, invalidate, drain: () => Promise.allSettled([...tasks.values()]) };
 }
