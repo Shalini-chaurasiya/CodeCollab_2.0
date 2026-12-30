@@ -1,3 +1,5 @@
+import { drainChat } from "../controllers/messageController.js";
+import chatSockets from "./chatSocket.js";
 import editorSockets from "./editorSocket.js";
 import createSocketServer from "../config/socket.js";
 import socketAuth, { socketToken, checkSession } from "../middleware/socketAuthMiddleware.js";
@@ -14,9 +16,11 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     function notify(event, id) {
         if (redis?.ready()) io.serverSideEmit(event, String(id));
     }
+    const chat = chatSockets(io, redis);
+    app.locals.chatPublish = chat.publish;
     const editors = editorSockets(io);
     app.locals.workspaceSockets = {
-        drain: editors.drain,
+        drain: () => Promise.all([editors.drain(), drainChat()]),
         end(id) {
             notify("workspace:end", id);
             rooms.end(id);
@@ -36,6 +40,7 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     io.use(socketAuth);
     io.on("connection", (socket) => {
         rooms.register(socket);
+        if (!presenceOnly) chat.register(socket);
         if (presenceOnly) {
             const reject = (...args) => {
                 const ack = args.at(-1);

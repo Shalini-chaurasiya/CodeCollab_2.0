@@ -1,9 +1,23 @@
+import ChatPanel from "../components/chat/ChatPanel";
+import useChat from "../hooks/useChat";
 import useRoomPresence from "../hooks/useRoomPresence";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LoaderCircle, AlertCircle } from "lucide-react";
 import roomService from "../services/roomService";
 import WorkspaceContent from "../components/workspace/WorkspaceContent";
+
+function ChatArchive({ room, user }) {
+    const navigate = useNavigate();
+    const chat = useChat(room._id, null, user, true, true);
+    return <main className="cc-ide">
+        <div className="mx-auto flex h-full w-full max-w-2xl flex-col">
+            <h1 className="p-4 text-lg">{room.name} · Chat history</h1>
+            <ChatPanel chat={chat} ended host={room.host?._id || room.host}
+                close={() => navigate("/dashboard/rooms/" + room._id)} />
+        </div>
+    </main>;
+}
 
 // Main Workspace Page
 
@@ -17,7 +31,7 @@ export default function Workspace() {
     const [loading, setLoading] = useState(true);
 
     const [error, setError] = useState("");
-    const presence = useRoomPresence(room?._id === roomId?.toLowerCase() ? room._id : null);
+    const presence = useRoomPresence(room?.status === "active" && room?._id === roomId?.toLowerCase() ? room._id : null);
 
     useEffect(() => {
         let cancelled = false;
@@ -34,10 +48,6 @@ export default function Workspace() {
 
                 if (!roomData?._id) {
                     throw new Error("Room not found.");
-                }
-
-                if (roomData.status !== "active") {
-                    throw new Error("This collaboration room has ended.");
                 }
 
                 if (!cancelled) {
@@ -95,6 +105,8 @@ export default function Workspace() {
             </div>
         );
     }
+
+    if (room.status === "ended") return <ChatArchive key={room._id} room={room} user={presence.userId} />;
 
     return <WorkspaceContent key={room._id} room={room} presence={presence} />;
 }

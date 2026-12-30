@@ -11,6 +11,7 @@ import connectDB from "./config/db.js";
 // Import Models
 
 import Room from "./models/Room.js";
+import Message, { ChatRead } from "./models/Message.js";
 import File from "./models/File.js";
 
 
@@ -46,7 +47,7 @@ const startServer = async () => {
 
         // Initialize File Model and Indexes
 
-        await File.init();
+        await Promise.all([File.init(), Message.init(), ChatRead.init()]);
 
         console.log("File model initialized successfully");
 

@@ -1,3 +1,5 @@
+import ChatPanel from "../chat/ChatPanel";
+import useChat from "../../hooks/useChat";
 import useSocket from "../../hooks/useSocket";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -78,6 +80,8 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const [bottom, setBottom] = useState(() => window.innerHeight > 600);
     const [tab, setTab] = useState("Standard Input");
     const [panel, setPanel] = useState("");
+    const ended = presence?.status === "Room ended";
+    const chat = useChat(shared && (!locked || ended) ? room._id : null, socket, presence?.userId, panel === "Chat", ended);
     const [split, setSplit] = useState(false);
     const [full, setFull] = useState(false);
     const [left, setLeft] = useState(252);
@@ -202,6 +206,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     return (
         <div ref={root} className="cc-ide">
             <WorkspaceNavbar
+                unread={chat.unread}
                 presence={presence}
                 room={room}
                 fs={fs}
@@ -367,7 +372,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                         />
                     </div>
                 </main>
-                {panel && (!locked || panel === "Participants") && (
+                {panel && (!locked || panel === "Participants" || (ended && panel === "Chat")) && (
                     <div className="side right" style={{ width: right }}>
                         <Resizer
                             label="Collaboration width"
@@ -377,14 +382,17 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                             min={230}
                             max={480}
                         />
-                        <ParticipantsPanel
+                        {panel === "Chat" ? (
+                            <ChatPanel chat={chat} editor={editor} ended={ended}
+                                host={room.host?._id || room.host} close={() => setPanel("")}/>
+                        ) : <ParticipantsPanel
                             presence={presence}
                             key={panel}
                             room={room}
                             panel={panel}
                             close={() => setPanel("")}
                             preview={fs.preview}
-                        />
+                        />}
                     </div>
                 )}
             </div>

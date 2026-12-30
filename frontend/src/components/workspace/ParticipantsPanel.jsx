@@ -65,11 +65,6 @@ export default function ParticipantsPanel({ room, panel, close, preview, presenc
                         );
                     })}
                 </>
-            ) : panel === "Chat" ? (
-                <div className="stack">
-                    <p>Room chat is coming soon.</p>
-                    <input disabled placeholder="Messaging unavailable" />
-                </div>
             ) : (
                 <div className="stack">
                     <div className="strip">
