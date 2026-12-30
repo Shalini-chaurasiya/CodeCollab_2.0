@@ -54,6 +54,11 @@ import RoomDetails from "./pages/RoomDetails.jsx";
 import JoinRoom from "./pages/JoinRoom.jsx";
 
 
+// Collaborative Coding Workspace
+
+import Workspace from "./pages/Workspace.jsx";
+
+
 // Public Route
 
 function PublicRoute({ children }) {
@@ -176,6 +181,17 @@ export default function App() {
                         />
 
 
+                        {/* Full Screen Protected Workspace */}
+
+                        <Route
+                            path="/dashboard/rooms/:roomId/workspace"
+                            element={
+                                <ProtectedRoute>
+                                    <Workspace />
+                                </ProtectedRoute>
+                            }
+                        />
+
                         {/* Protected Dashboard */}
 
                         <Route
@@ -186,6 +202,8 @@ export default function App() {
                                 </ProtectedRoute>
                             }
                         >
+
+                            {/* Dashboard Home */}
 
                             <Route
                                 index

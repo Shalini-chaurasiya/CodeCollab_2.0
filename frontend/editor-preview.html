@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeCollab | Editor preview</title>
+<body style="margin:0;background:#080b16;color:white">
+<div id="root">
+<div id="editor"></div>
+</div>
+<script type="module">
+import "./src/index.css";
+import { createElement as h } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import WorkspaceContent from "./src/components/workspace/WorkspaceContent.jsx";
+
+const starterCode = `// Try editing a name or adding another teammate.
+const team = [
+    { name: "Maya", role: "Frontend", online: true },
+    { name: "Arjun", role: "Backend", online: true },
+    { name: "Sam", role: "Design", online: false }
+];
+
+function getActiveMembers(members) {
+    return members
+        .filter(member => member.online)
+        .map(member => member.name);
+}
+
+const active = getActiveMembers(team);
+console.log("Welcome to CodeCollab!");
+console.log("Online now:", active.join(", "));
+`;
+createRoot(document.getElementById("editor")).render(
+    h(BrowserRouter, null, h(WorkspaceContent, {
+        room: { _id: "preview", name: "JavaScript Playground", language: "javascript", videoEnabled: true },
+        starterCode,
+        onExit: () => location.assign("/")
+    }))
+);
+</script>
+</body>
+</html>

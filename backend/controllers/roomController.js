@@ -1,3 +1,4 @@
+import User from "../models/User.js";
 import mongoose from "mongoose";
 
 import Room from "../models/Room.js";
@@ -295,7 +296,12 @@ export const getRoomById = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            room: roomResponse(room, userId)
+            room: {
+                ...roomResponse(room, userId),
+                members: await User.find({
+                    _id: { $in: room.participants }
+                }).select("_id name").lean()
+            }
         });
 
     } catch (error) {
