@@ -24,18 +24,34 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 import DashboardLayout from "./layouts/DashboardLayout.jsx";
 
+
+// Public Pages
+
 import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 
+
+// Dashboard
+
 import Dashboard from "./pages/Dashboard.jsx";
-import JoinRoom from "./pages/JoinRoom.jsx";
+
+
+// Project Management
 
 import Projects from "./pages/Projects.jsx";
 import SharedProjects from "./pages/SharedProjects.jsx";
 import ProjectDetails from "./pages/ProjectDetails.jsx";
+
+
+// Room Management
+
+import Rooms from "./pages/Rooms.jsx";
+import PublicRooms from "./pages/PublicRooms.jsx";
+import RoomDetails from "./pages/RoomDetails.jsx";
+import JoinRoom from "./pages/JoinRoom.jsx";
 
 
 // Public Route
@@ -103,6 +119,8 @@ function ComingSoon({ title }) {
 }
 
 
+// Main Application
+
 export default function App() {
 
     return (
@@ -149,6 +167,9 @@ export default function App() {
                             element={<ResetPassword />}
                         />
 
+
+                        {/* Room Invitation Link */}
+
                         <Route
                             path="/join/:roomCode"
                             element={<JoinRoom />}
@@ -194,16 +215,17 @@ export default function App() {
 
                             <Route
                                 path="rooms"
-                                element={
-                                    <ComingSoon title="My Rooms" />
-                                }
+                                element={<Rooms />}
+                            />
+
+                            <Route
+                                path="rooms/:roomId"
+                                element={<RoomDetails />}
                             />
 
                             <Route
                                 path="public-rooms"
-                                element={
-                                    <ComingSoon title="Public Rooms" />
-                                }
+                                element={<PublicRooms />}
                             />
 
                             <Route
