@@ -13,6 +13,7 @@ import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
+import fileRoutes from "./routes/fileRoutes.js";
 
 
 const app = express();
@@ -20,7 +21,9 @@ const app = express();
 
 // Middleware
 
-app.use(express.json());
+app.use(express.json({
+    limit: "512kb"
+}));
 
 app.use(express.urlencoded({
     extended: true
@@ -43,6 +46,7 @@ app.use(
 
 app.use(
     session({
+
         name: "oauth.sid",
 
         secret: process.env.SESSION_SECRET,
@@ -52,9 +56,13 @@ app.use(
         saveUninitialized: false,
 
         cookie: {
+
             httpOnly: true,
+
             secure: process.env.NODE_ENV === "production",
+
             sameSite: "lax",
+
             maxAge: 10 * 60 * 1000
         }
     })
@@ -69,9 +77,13 @@ app.use(passport.initialize());
 // Health Check
 
 app.get("/api/health", (req, res) => {
+
     res.status(200).json({
+
         success: true,
+
         message: "CodeCollab backend is running"
+
     });
 });
 
@@ -88,6 +100,11 @@ app.use("/api/auth", passwordRoutes);
 // Project Management Routes
 
 app.use("/api/projects", projectRoutes);
+
+
+// File Management Routes
+
+app.use("/api/rooms/:roomId/files", fileRoutes);
 
 
 // Room Management Routes
