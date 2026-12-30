@@ -1,4 +1,4 @@
-﻿import {
+import {
     ArrowLeft,
     Code2,
     Save,
@@ -17,6 +17,7 @@ import { Tool } from "./Tools";
 import { languages } from "./languages";
 
 export default function WorkspaceNavbar({
+    unread,
     room,
     presence,
     onBack,
@@ -99,11 +100,13 @@ export default function WorkspaceNavbar({
                 />
                 <Tool
                     icon={MessageSquare}
-                    disabled={fs.locked}
+                    disabled={fs.preview || (fs.locked && presence?.status !== "Room ended")}
                     label="Chat"
                     active={panel === "Chat"}
                     onClick={() => show("Chat")}
-                />
+                >
+                    {unread > 0 && <span className="chat-count">{unread}</span>}
+                </Tool>
                 <Tool icon={Settings2} label="Editor settings" onClick={() => modal("Settings")} />
                 <Tool
                     icon={fullscreen ? Minimize2 : Maximize2}

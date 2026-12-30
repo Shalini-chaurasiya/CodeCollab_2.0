@@ -13,6 +13,7 @@ import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
+import messageRoutes from "./routes/messageRoutes.js";
 import fileRoutes from "./routes/fileRoutes.js";
 
 
@@ -112,6 +113,7 @@ app.use("/api/projects", projectRoutes);
 
 // File Management Routes
 
+app.use("/api/rooms/:roomId/messages", messageRoutes);
 app.use("/api/rooms/:roomId/files", fileRoutes);
 
 

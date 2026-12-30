@@ -23,6 +23,10 @@ import JoinRequests from "../components/rooms/JoinRequests.jsx";
 export default function RoomDetails() {
 
     const { roomId } = useParams();
+    return <RoomDetailsView key={roomId} roomId={roomId} />;
+}
+
+function RoomDetailsView({ roomId }) {
     const navigate = useNavigate();
 
     const [room, setRoom] = useState(null);
@@ -37,11 +41,10 @@ export default function RoomDetails() {
 
     const fetchRoom = useCallback(async () => {
 
-        setError("");
-
         try {
 
             const response = await roomService.getRoomById(roomId);
+            setError("");
 
             setRoom(response.data?.room || response.room);
 
@@ -61,12 +64,11 @@ export default function RoomDetails() {
 
 
     useEffect(() => {
-
-        setLoading(true);
-        setRoom(null);
-
-        fetchRoom();
-
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (!cancelled) fetchRoom();
+        });
+        return () => { cancelled = true; };
     }, [fetchRoom]);
 
 
@@ -383,6 +385,15 @@ export default function RoomDetails() {
 
                     </p>
 
+
+                    {!isActive && (
+                        <button
+                            className="mt-6 rounded-xl bg-violet-600 px-5 py-3 text-white"
+                            onClick={() => navigate("/dashboard/rooms/" + roomId + "/workspace")}
+                        >
+                            View chat history
+                        </button>
+                    )}
 
                     {/* Workspace Button */}
 

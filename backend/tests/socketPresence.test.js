@@ -246,6 +246,73 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
         for (let i = 0; i < 2; i++) assert.equal((await emit(b, "leave")).success, true);
         assert.equal((await join(b)).count, 2);
     });
+    const messages = "rooms/" + roomId + "/messages";
+    const chat = (c, action, payload) => c.timeout(4000).emitWithAck("chat:" + action, { roomId, ...payload });
+    await t.test("chat isolation, delivery, retries, replies, ownership and read recovery", async () => {
+        const x = await connect(hostToken);
+        const y = await connect(memberToken);
+        await join(x);
+        await join(y);
+        assert.equal((await rest(messages, "GET", token(outsider))).status, 403);
+        const payload = { content: "hello [team]", clientId: randomUUID(), sender: member._id };
+        assert.equal((await chat(pending, "send", payload)).success, false);
+        assert.equal((await chat(x, "send", { ...payload, content: " ".repeat(30) })).success, false);
+        assert.equal((await chat(x, "send", { ...payload, content: "x".repeat(2001) })).success, false);
+        const typing = event(y, "chat:typing", p => p.active);
+        await chat(x, "typing", {});
+        assert.equal((await typing).userId, String(host._id));
+        const stopped = event(y, "chat:typing", p => !p.active);
+        const delivered = event(y, "chat:message");
+        const sent = await chat(x, "send", payload);
+        assert.equal(sent.success, true);
+        const id = sent.message._id;
+        assert.equal((await delivered)._id, id);
+        assert.equal(sent.message.sender._id, String(host._id));
+        await stopped;
+        assert.equal((await chat(x, "send", payload)).message._id, id);
+        const history = async (query = "") => (await rest(messages + query, "GET", memberToken)).json();
+        assert.equal((await history()).messages.length, 1);
+        assert.equal((await history()).unread, 1);
+        assert.equal((await history("?q=%5Bteam%5D")).messages.length, 1);
+        const read = event(b, "chat:read");
+        await chat(y, "read", { id });
+        assert.equal((await read).userId, String(member._id));
+        assert.equal((await history()).unread, 0);
+        for (const action of ["edit", "delete"])
+            assert.equal((await chat(y, action, { id, content: "spoof" })).success, false);
+        const http = (path, method, body, token) => fetch(url + "/api/" + messages + path, {
+            method, headers: { Cookie: "token=" + token, "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        const retry = await (await http("", "POST", payload, hostToken)).json();
+        assert.equal(retry.message._id, id);
+        assert.equal((await http("/" + id, "PATCH", { content: "spoof" }, memberToken)).status, 403);
+        assert.equal((await http("/read", "POST", { id }, memberToken)).status, 200);
+        assert.equal((await http("", "POST", { ...payload, clientId: randomUUID(),
+            replyTo: String(other._id) }, memberToken)).status, 400);
+        const reply = await chat(y, "send", { clientId: randomUUID(), type: "code",
+            language: "javascript", content: "const n = 1;", replyTo: id });
+        assert.equal(reply.message.replyTo.content, payload.content);
+        assert.equal((await history("?before=" + reply.message.sequence)).messages.length, 1);
+        const edited = event(y, "chat:message_updated");
+        await chat(x, "edit", { id, content: "updated" });
+        assert.equal((await edited).content, "updated");
+        const deleted = event(y, "chat:message_deleted");
+        await chat(x, "delete", { id });
+        assert.equal((await deleted).content, "");
+        y.disconnect();
+        await chat(x, "send", { clientId: randomUUID(), content: "missed" });
+        const back = event(y, "connect");
+        y.connect();
+        await back;
+        await join(y);
+        const recovered = await history();
+        assert.equal(recovered.messages[1].replyTo.deleted, true);
+        assert.equal(recovered.messages.at(-1).content, "missed");
+        assert.equal(recovered.unread, 1);
+        x.disconnect();
+        y.disconnect();
+    });
     await t.test("expiration, revocation and logout remove presence", async () => {
         const short = await connect(sign(member._id, 2));
         const expired = event(short, "disconnect");
@@ -284,5 +351,10 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
         for (const notice of await Promise.all(events)) assert.equal(notice.roomId, roomId);
         assert.equal(sockets.sockets.adapter.rooms.has("workspace:" + roomId), false);
         assert.equal((await join(a)).code, "ENDED");
+        const archive = await (await rest(messages, "GET", hostToken)).json();
+        assert.equal(archive.messages.at(-1).content, "missed");
+        assert.equal((await rest(messages, "POST", hostToken)).status, 409);
+        assert.equal((await rest(messages + "/" + archive.messages.at(-1)._id, "DELETE", hostToken)).status, 409);
+        assert.equal((await chat(a, "send", { content: "late", clientId: randomUUID() })).success, false);
     });
 });
