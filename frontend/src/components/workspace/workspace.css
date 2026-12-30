@@ -564,3 +564,57 @@
 .cc-ide .explorer .folder-row {
     min-width: 165px;
 }
+
+.cc-ide .member-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    background: #36265a;
+    color: #e6dbff;
+    border-radius: 50%;
+    font-weight: 600;
+    font-size: 12px;
+}
+.cc-ide .member {
+    padding-block: 4px;
+}
+.cc-ide .presence-status::before,
+.cc-ide .member-icon::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    display: inline-block;
+    margin-right: 6px;
+    background: #a5aec3;
+    border-radius: 50%;
+}
+.cc-ide .member-icon::after {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    margin: 0;
+    outline: 2px solid #111525;
+}
+.cc-ide [data-status="Online"]::after,
+.cc-ide [data-status="Connected"]::before {
+    background: #4adeaa;
+}
+.cc-ide [data-status="Connecting"]::before,
+.cc-ide [data-status="Reconnecting"]::before {
+    background: #fbbf24;
+}
+.cc-ide [data-status="Room access denied"]::before,
+.cc-ide [data-status="Disconnected"]::before {
+    background: #fb7185;
+}
+
+.cc-ide .peer-label {pointer-events:none;font:600 11px/17px system-ui;color:#080b16;border-radius:3px;padding:0 5px;max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-ide .peer-selection-0{background:#c4a1ff50}.cc-ide .peer-caret-0{border-left:2px solid #c4a1ff;margin-left:-1px;margin-right:-1px}
+.cc-ide .peer-selection-1{background:#43dfbe50}.cc-ide .peer-caret-1{border-left:2px solid #43dfbe;margin-left:-1px;margin-right:-1px}
+.cc-ide .peer-selection-2{background:#ffaf7450}.cc-ide .peer-caret-2{border-left:2px solid #ffaf74;margin-left:-1px;margin-right:-1px}
+.cc-ide .peer-selection-3{background:#72c3ff50}.cc-ide .peer-caret-3{border-left:2px solid #72c3ff;margin-left:-1px;margin-right:-1px}
+.cc-ide .peer-selection-4{background:#ff8ac550}.cc-ide .peer-caret-4{border-left:2px solid #ff8ac5;margin-left:-1px;margin-right:-1px}
+.cc-ide .peer-selection-5{background:#f1dc7050}.cc-ide .peer-caret-5{border-left:2px solid #f1dc70;margin-left:-1px;margin-right:-1px}

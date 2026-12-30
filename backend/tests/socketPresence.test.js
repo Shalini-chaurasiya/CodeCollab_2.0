@@ -1,0 +1,275 @@
+import * as Y from "yjs";
+import File from "../models/File.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import User from "../models/User.js";
+import Room from "../models/Room.js";
+import generateToken from "../utils/generateToken.js";
+import attachSockets from "../sockets/index.js";
+
+const { io } = createRequire(new URL("../../frontend/package.json", import.meta.url))(
+    "socket.io-client",
+);
+function event(client, type, accept = () => true) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            client.off(type, handle);
+            reject(new Error("Timeout waiting for " + type));
+        }, 5000);
+        function handle(data) {
+            if (!accept(data)) return;
+            clearTimeout(timer);
+            client.off(type, handle);
+            resolve(data);
+        }
+        client.on(type, handle);
+    });
+}
+test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
+    const dbName = "codecollab_socket_test_" + randomUUID().replaceAll("-", "");
+    const origin = "http://localhost:5173";
+    Object.assign(process.env, {
+        CLIENT_URL: origin,
+        JWT_SECRET: randomUUID(),
+        SESSION_SECRET: randomUUID(),
+        GOOGLE_CLIENT_ID: "test",
+        GOOGLE_CLIENT_SECRET: "test",
+        GOOGLE_CALLBACK_URL: "http://localhost/callback",
+    });
+    const { default: app } = await import("../app.js");
+    await mongoose.connect("mongodb://127.0.0.1:27017/" + dbName);
+    const server = createServer(app);
+    const sockets = attachSockets(server, app);
+    const clients = [];
+    t.after(async () => {
+        clients.forEach((c) => c.disconnect());
+        await new Promise((resolve) => sockets.close(resolve));
+        try {
+            if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
+        } finally {
+            await mongoose.disconnect();
+        }
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = "http://127.0.0.1:" + server.address().port;
+    const [host, member, outsider] = await User.create(
+        ["Host", "Member", "Pending"].map((name) => ({ name, email: name + "@example.invalid" })),
+    );
+    const room = await Room.create({
+        name: "Team",
+        roomCode: "TEAM1234",
+        projectId: new mongoose.Types.ObjectId(),
+        language: "javascript",
+        visibility: "restricted",
+        host: host._id,
+        participants: [host._id, member._id],
+        joinRequests: [outsider._id],
+    });
+    const other = await Room.create({
+        name: "Private",
+        roomCode: "CODE1234",
+        projectId: room.projectId,
+        language: "javascript",
+        host: host._id,
+        participants: [host._id],
+    });
+    const roomId = String(room._id);
+    const token = (user) => generateToken({ cookie() {} }, user);
+    const sign = (id, expiresIn, version = 0) =>
+        jwt.sign({ id, version }, process.env.JWT_SECRET, { expiresIn });
+    const hostToken = token(host),
+        memberToken = token(member);
+    function client(value, source = origin, transport = "websocket") {
+        const c = io(url, {
+            forceNew: true,
+            autoConnect: false,
+            reconnection: false,
+            transports: [transport],
+            extraHeaders: { Origin: source, ...(value ? { Cookie: "token=" + value } : {}) },
+        });
+        clients.push(c);
+        return c;
+    }
+    async function connect(value, transport) {
+        const c = client(value, origin, transport);
+        const ready = event(c, "connect");
+        c.connect();
+        await ready;
+        return c;
+    }
+    const emit = (c, action, payload = { roomId }) =>
+        c.timeout(3000).emitWithAck("room:" + action, payload);
+    const join = (c, id = roomId) => emit(c, "join", { roomId: id });
+    const rest = (path, method, value) =>
+        fetch(url + "/api/" + path, { method, headers: { Cookie: "token=" + value } });
+    await t.test("origin, absent, invalid, expired, revoked and unknown identities", async () => {
+        for (const [value, source] of [
+            [hostToken, "https://untrusted.invalid"],
+            [null],
+            ["invalid"],
+            [sign(host._id, -1)],
+            [sign(host._id, 60, 2)],
+            [sign(new mongoose.Types.ObjectId(), 60)],
+        ]) {
+            const c = client(value, source);
+            const blocked = event(c, "connect_error");
+            c.connect();
+            await blocked;
+            c.disconnect();
+        }
+    });
+    const a = await connect(hostToken, "polling");
+    const b = await connect(memberToken);
+    const second = await connect(memberToken);
+    const pending = await connect(token(outsider));
+    await t.test("private and pending memberships rejected; no impersonation", async () => {
+        assert.equal((await join(pending)).code, "DENIED");
+        assert.equal((await join(b, String(other._id))).code, "DENIED");
+        assert.equal((await join(b, "invalid")).code, "INVALID_ROOM");
+        assert.equal(
+            (await emit(b, "join", { roomId, userId: String(host._id) })).code,
+            "INVALID_ROOM",
+        );
+        assert.equal((await emit(b, "join", null)).code, "INVALID_ROOM");
+    });
+    await t.test("join, idempotence, separate users and tabs", async () => {
+        const joined = event(a, "room:joined");
+        const first = await join(a);
+        assert.equal(first.count, 1);
+        assert.equal((await joined).hostId, String(host._id));
+        assert.equal((await join(a)).count, 1);
+        const update = event(a, "room:presence", (p) => p.count === 2);
+        assert.equal((await join(b)).userId, String(member._id));
+        const state = await update;
+        assert.deepEqual(Object.keys(state.online[0]).sort(), ["avatar", "id", "name"]);
+        assert.deepEqual(Object.keys(state.members[0]).sort(), ["avatar", "id", "name"]);
+        assert.equal((await join(second)).count, 2);
+        const stillHere = event(a, "room:presence");
+        second.disconnect();
+        assert.equal((await stillHere).count, 2);
+    });
+    await t.test(
+        "concurrent Yjs typing, cursor identity, persistence and stale writes",
+        async () => {
+            const file = await File.create({
+                roomId,
+                name: "demo.js",
+                nameKey: "demo.js",
+                content: "base",
+                createdBy: host._id,
+                updatedBy: host._id,
+            });
+            const fileId = String(file._id);
+            const open = (c) => c.timeout(4000).emitWithAck("editor:open", { roomId, fileId });
+            const write = (c, epoch, update) =>
+                c.timeout(4000).emitWithAck("editor:update", { roomId, fileId, epoch, update });
+            assert.equal((await open(pending)).success, false);
+            const [first, second] = await Promise.all([open(a), open(b)]);
+            assert.ok(first.success && second.success);
+            assert.equal(first.epoch, second.epoch);
+            const cursor = event(a, "editor:cursor", (p) => !p.clear);
+            b.emit("editor:cursor", { fileId, anchor: 0, head: 2, userId: String(host._id) });
+            assert.equal((await cursor).userId, String(member._id));
+            const docs = [new Y.Doc(), new Y.Doc()];
+            const updates = docs.map((doc, index) => {
+                Y.applyUpdate(doc, new Uint8Array(first.state));
+                const text = doc.getText("code");
+                assert.equal(text.toString(), "base");
+                let delta;
+                doc.once("update", (update) => {
+                    delta = update;
+                });
+                text.insert(0, index ? "B" : "A");
+                return delta;
+            });
+            const recv = [event(a, "editor:update"), event(b, "editor:update")];
+            const results = await Promise.all([
+                write(a, first.epoch, updates[0]),
+                write(b, first.epoch, updates[1]),
+            ]);
+            assert.ok(results.every((r) => r.success));
+            const messages = await Promise.all(recv);
+            docs.forEach((doc, i) => Y.applyUpdate(doc, new Uint8Array(messages[i].update)));
+            const content = docs[0].getText("code").toString();
+            assert.match(content, /^(AB|BA)base$/);
+            assert.equal(docs[1].getText("code").toString(), content);
+            const persisted = await File.findById(fileId);
+            assert.equal(persisted.content, content);
+            assert.equal(persisted.revision, 2);
+            assert.equal(persisted.yState, undefined);
+            const reloaded = await open(b);
+            const fresh = new Y.Doc();
+            Y.applyUpdate(fresh, new Uint8Array(reloaded.state));
+            assert.equal(fresh.getText("code").toString(), content);
+            assert.equal((await write(b, first.epoch, updates[1])).revision, 2);
+            assert.equal((await write(b, first.epoch, Buffer.from([255]))).success, false);
+            const response = await fetch(url + "/api/rooms/" + roomId + "/files/" + fileId, {
+                method: "PATCH",
+                headers: { Cookie: "token=" + hostToken, "Content-Type": "application/json" },
+                body: JSON.stringify({ revision: 2, content: "replacement" }),
+            });
+            assert.equal(response.status, 200);
+            assert.equal((await write(b, first.epoch, updates[1])).code, "CONFLICT");
+            for (const doc of [...docs, fresh]) doc.destroy();
+        },
+    );
+    await t.test("transport loss, reconnect, leave twice and room switch", async () => {
+        const gone = event(a, "room:presence", (p) => p.count === 1);
+        b.io.engine.close();
+        await gone;
+        const reconnected = event(b, "connect");
+        b.connect();
+        await reconnected;
+        assert.equal((await join(b)).count, 2);
+        const switched = event(b, "room:presence", (p) => p.count === 1);
+        assert.equal((await join(a, String(other._id))).count, 1);
+        await switched;
+        assert.equal((await join(a)).count, 2);
+        for (let i = 0; i < 2; i++) assert.equal((await emit(b, "leave")).success, true);
+        assert.equal((await join(b)).count, 2);
+    });
+    await t.test("expiration, revocation and logout remove presence", async () => {
+        const short = await connect(sign(member._id, 2));
+        const expired = event(short, "disconnect");
+        await join(short);
+        await expired;
+        const loggedOut = event(b, "disconnect");
+        const gone = event(a, "room:presence", (p) => p.count === 1);
+        assert.equal((await rest("auth/logout", "POST", memberToken)).status, 200);
+        await loggedOut;
+        await gone;
+        const invalid = event(pending, "disconnect");
+        await User.updateOne({ _id: outsider._id }, { $inc: { sessionVersion: 1 } });
+        pending.emit("room:join", { roomId });
+        await invalid;
+    });
+    await t.test("flood protection drops abusive connections", async () => {
+        const burst = await connect(hostToken);
+        const stopped = event(burst, "disconnect");
+        for (let i = 0; i < 30; i++) burst.emit("room:leave", { roomId });
+        await stopped;
+        assert.equal(a.connected, true);
+    });
+    await t.test("host approval, REST end event, eviction and rejection", async () => {
+        const applicant = await connect(sign(outsider._id, 60, 1));
+        const changed = event(a, "room:presence", (p) => p.members.length === 3);
+        const approval = await rest(
+            "rooms/" + roomId + "/requests/" + outsider._id + "/approve",
+            "PATCH",
+            hostToken,
+        );
+        assert.equal(approval.status, 200);
+        assert.equal((await changed).count, 1);
+        assert.equal((await join(applicant)).success, true);
+        const events = [event(a, "room:ended"), event(applicant, "room:ended")];
+        assert.equal((await rest("rooms/" + roomId + "/end", "PATCH", hostToken)).status, 200);
+        for (const notice of await Promise.all(events)) assert.equal(notice.roomId, roomId);
+        assert.equal(sockets.sockets.adapter.rooms.has("workspace:" + roomId), false);
+        assert.equal((await join(a)).code, "ENDED");
+    });
+});

@@ -1,20 +1,12 @@
 import { useState } from "react";
 import { motion as Motion } from "framer-motion";
-import {
-    X,
-    Video,
-    Mic,
-    MonitorUp,
-    PhoneOff,
-    ChevronDown,
-    ChevronUp,
-    UserRound,
-} from "lucide-react";
+import { X, Video, Mic, MonitorUp, PhoneOff, ChevronDown, ChevronUp } from "lucide-react";
 import { Tool } from "./Tools";
 
-export default function ParticipantsPanel({ room, panel, close, preview }) {
+export default function ParticipantsPanel({ room, panel, close, preview, presence }) {
     const [mini, minimize] = useState(false);
-    const members = preview ? [] : room.members || room.participants || [];
+    const members = preview ? [] : (presence?.members ?? (room.members || room.participants || []));
+    const online = new Set(presence?.online?.map((m) => m.id));
     const host = room.host?._id || room.host;
     return (
         <Motion.aside
@@ -31,16 +23,47 @@ export default function ParticipantsPanel({ room, panel, close, preview }) {
                     <p>
                         {preview
                             ? "No room in local preview"
-                            : (room.participantCount ?? members.length) +
-                              " members · Last fetched on entry"}
+                            : (presence?.count == null
+                                  ? "Presence unavailable"
+                                  : presence.count + " online") +
+                              " / " +
+                              members.length +
+                              (members.length === 1 ? " member" : " members")}
                     </p>
-                    {members.map((m) => (
-                        <div className="member" key={m._id || m}>
-                            <UserRound size={16} />
-                            {m.name || String(m._id || m).slice(-8)}
-                            {(m._id || m) === host ? " · Host" : ""}
-                        </div>
-                    ))}
+                    {members.map((member) => {
+                        const id = member.id || member._id || member;
+                        const name = member.name || "Member";
+                        const initials = name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((part) => part[0])
+                            .join("")
+                            .toUpperCase();
+                        const status =
+                            presence?.count == null
+                                ? "Unknown"
+                                : online.has(id)
+                                  ? "Online"
+                                  : "Offline";
+                        return (
+                            <div className="member" key={id}>
+                                <span className="member-icon" data-status={status}>
+                                    {initials}
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="truncate" title={name}>
+                                        {name}
+                                        {id === presence?.userId ? " (you)" : ""}
+                                    </div>
+                                    <small>
+                                        {id === host ? "Host / " : ""}
+                                        {status}
+                                    </small>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </>
             ) : panel === "Chat" ? (
                 <div className="stack">

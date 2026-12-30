@@ -1,4 +1,5 @@
 import "dotenv/config";
+import attachSockets from "./sockets/index.js";
 import http from "http";
 
 import app from "./app.js";
@@ -24,6 +25,11 @@ const startServer = async () => {
 
     try {
 
+        if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "your_actual_generated_secret") {
+            if (process.env.NODE_ENV === "production") throw new Error("Configure a private JWT_SECRET before starting production.");
+            console.warn("JWT_SECRET is missing or a placeholder. Set a private signing key before sharing this server.");
+        }
+
         // Connect MongoDB
 
         await connectDB();
@@ -42,6 +48,8 @@ const startServer = async () => {
 
         console.log("File model initialized successfully");
 
+
+        attachSockets(server, app);
 
         // Start HTTP Server
 

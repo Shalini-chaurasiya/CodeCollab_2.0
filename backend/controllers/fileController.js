@@ -251,6 +251,7 @@ export const updateFile = async (req, res) => {
         },
 
         {
+            $unset: { yState: "", yEpoch: "" },
             $set: {
                 content,
                 updatedBy: req.user._id,
@@ -271,6 +272,7 @@ export const updateFile = async (req, res) => {
         return handleFileConflict(res, filter);
     }
 
+    req.app.locals.workspaceSockets?.invalidate(req.room._id, fileId);
     return res.status(200).json({
         success: true,
 
@@ -403,6 +405,7 @@ const deleteEntry = async (req, res) => {
         return handleFileConflict(res, filter);
     }
 
+    req.app.locals.workspaceSockets?.invalidate(req.room._id, fileId);
     return res.status(200).json({
         success: true,
 

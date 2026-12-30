@@ -1,3 +1,4 @@
+import useRoomPresence from "../hooks/useRoomPresence";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LoaderCircle, AlertCircle } from "lucide-react";
@@ -16,6 +17,7 @@ export default function Workspace() {
     const [loading, setLoading] = useState(true);
 
     const [error, setError] = useState("");
+    const presence = useRoomPresence(room?._id === roomId?.toLowerCase() ? room._id : null);
 
     useEffect(() => {
         let cancelled = false;
@@ -65,7 +67,7 @@ export default function Workspace() {
 
     // Loading
 
-    if (loading) {
+    if (loading || (room && room._id !== roomId?.toLowerCase())) {
         return (
             <div className="flex min-h-dvh items-center justify-center">
                 <LoaderCircle size={40} className="animate-spin text-violet-400" />
@@ -94,5 +96,5 @@ export default function Workspace() {
         );
     }
 
-    return <WorkspaceContent key={room._id} room={room} />;
+    return <WorkspaceContent key={room._id} room={room} presence={presence} />;
 }

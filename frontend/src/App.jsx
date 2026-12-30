@@ -1,3 +1,4 @@
+import SocketProvider from "./context/SocketContext";
 import {
     BrowserRouter,
     Routes,
@@ -134,161 +135,163 @@ export default function App() {
             <BrowserRouter>
 
                 <AuthProvider>
+                    <SocketProvider>
 
-                    <Routes>
+                        <Routes>
 
-                        {/* Public Pages */}
-
-                        <Route
-                            path="/"
-                            element={<Home />}
-                        />
-
-                        <Route
-                            path="/login"
-                            element={
-                                <PublicRoute>
-                                    <Login />
-                                </PublicRoute>
-                            }
-                        />
-
-                        <Route
-                            path="/register"
-                            element={
-                                <PublicRoute>
-                                    <Register />
-                                </PublicRoute>
-                            }
-                        />
-
-                        <Route
-                            path="/forgot-password"
-                            element={<ForgotPassword />}
-                        />
-
-                        <Route
-                            path="/reset-password/:token"
-                            element={<ResetPassword />}
-                        />
-
-
-                        {/* Room Invitation Link */}
-
-                        <Route
-                            path="/join/:roomCode"
-                            element={<JoinRoom />}
-                        />
-
-
-                        {/* Full Screen Protected Workspace */}
-
-                        <Route
-                            path="/dashboard/rooms/:roomId/workspace"
-                            element={
-                                <ProtectedRoute>
-                                    <Workspace />
-                                </ProtectedRoute>
-                            }
-                        />
-
-                        {/* Protected Dashboard */}
-
-                        <Route
-                            path="/dashboard"
-                            element={
-                                <ProtectedRoute>
-                                    <DashboardLayout />
-                                </ProtectedRoute>
-                            }
-                        >
-
-                            {/* Dashboard Home */}
+                            {/* Public Pages */}
 
                             <Route
-                                index
-                                element={<Dashboard />}
-                            />
-
-
-                            {/* Project Management */}
-
-                            <Route
-                                path="projects"
-                                element={<Projects />}
+                                path="/"
+                                element={<Home />}
                             />
 
                             <Route
-                                path="projects/:projectId"
-                                element={<ProjectDetails />}
-                            />
-
-                            <Route
-                                path="shared"
-                                element={<SharedProjects />}
-                            />
-
-
-                            {/* Room Management */}
-
-                            <Route
-                                path="rooms"
-                                element={<Rooms />}
-                            />
-
-                            <Route
-                                path="rooms/:roomId"
-                                element={<RoomDetails />}
-                            />
-
-                            <Route
-                                path="public-rooms"
-                                element={<PublicRooms />}
-                            />
-
-                            <Route
-                                path="invitations"
+                                path="/login"
                                 element={
-                                    <ComingSoon title="My Invitations" />
-                                }
-                            />
-
-
-                            {/* Account Pages */}
-
-                            <Route
-                                path="activity"
-                                element={
-                                    <ComingSoon title="Recent Activity" />
+                                    <PublicRoute>
+                                        <Login />
+                                    </PublicRoute>
                                 }
                             />
 
                             <Route
-                                path="profile"
+                                path="/register"
                                 element={
-                                    <ComingSoon title="My Profile" />
+                                    <PublicRoute>
+                                        <Register />
+                                    </PublicRoute>
                                 }
                             />
 
                             <Route
-                                path="settings"
+                                path="/forgot-password"
+                                element={<ForgotPassword />}
+                            />
+
+                            <Route
+                                path="/reset-password/:token"
+                                element={<ResetPassword />}
+                            />
+
+
+                            {/* Room Invitation Link */}
+
+                            <Route
+                                path="/join/:roomCode"
+                                element={<JoinRoom />}
+                            />
+
+
+                            {/* Full Screen Protected Workspace */}
+
+                            <Route
+                                path="/dashboard/rooms/:roomId/workspace"
                                 element={
-                                    <ComingSoon title="Settings" />
+                                    <ProtectedRoute>
+                                        <Workspace />
+                                    </ProtectedRoute>
                                 }
                             />
 
-                        </Route>
+                            {/* Protected Dashboard */}
+
+                            <Route
+                                path="/dashboard"
+                                element={
+                                    <ProtectedRoute>
+                                        <DashboardLayout />
+                                    </ProtectedRoute>
+                                }
+                            >
+
+                                {/* Dashboard Home */}
+
+                                <Route
+                                    index
+                                    element={<Dashboard />}
+                                />
 
 
-                        {/* Unknown Routes */}
+                                {/* Project Management */}
 
-                        <Route
-                            path="*"
-                            element={<Navigate to="/" replace />}
-                        />
+                                <Route
+                                    path="projects"
+                                    element={<Projects />}
+                                />
 
-                    </Routes>
+                                <Route
+                                    path="projects/:projectId"
+                                    element={<ProjectDetails />}
+                                />
 
+                                <Route
+                                    path="shared"
+                                    element={<SharedProjects />}
+                                />
+
+
+                                {/* Room Management */}
+
+                                <Route
+                                    path="rooms"
+                                    element={<Rooms />}
+                                />
+
+                                <Route
+                                    path="rooms/:roomId"
+                                    element={<RoomDetails />}
+                                />
+
+                                <Route
+                                    path="public-rooms"
+                                    element={<PublicRooms />}
+                                />
+
+                                <Route
+                                    path="invitations"
+                                    element={
+                                        <ComingSoon title="My Invitations" />
+                                    }
+                                />
+
+
+                                {/* Account Pages */}
+
+                                <Route
+                                    path="activity"
+                                    element={
+                                        <ComingSoon title="Recent Activity" />
+                                    }
+                                />
+
+                                <Route
+                                    path="profile"
+                                    element={
+                                        <ComingSoon title="My Profile" />
+                                    }
+                                />
+
+                                <Route
+                                    path="settings"
+                                    element={
+                                        <ComingSoon title="Settings" />
+                                    }
+                                />
+
+                            </Route>
+
+
+                            {/* Unknown Routes */}
+
+                            <Route
+                                path="*"
+                                element={<Navigate to="/" replace />}
+                            />
+
+                        </Routes>
+
+                    </SocketProvider>
                 </AuthProvider>
 
             </BrowserRouter>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import useSocket from "../../hooks/useSocket";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Files,
@@ -56,13 +57,23 @@ function readPrefs() {
     }
 }
 
-export default function WorkspaceContent({ room, starterCode, onExit }) {
+export default function WorkspaceContent({ room, starterCode, onExit, presence }) {
     const navigate = useNavigate();
     const root = useRef(null);
     const editor = useRef(null);
     const [settings, configure] = useState(readPrefs);
-    const fs = useWorkspaceFiles(room._id, starterCode, settings.autoSave);
+    const locked = Boolean(presence?.locked);
+    const connection = useSocket();
+    const binding = useRef(null);
+    const setBinding = useCallback((session) => {
+        binding.current = session;
+    }, []);
+    const shared = starterCode === undefined;
+    const fs = useWorkspaceFiles(room._id, starterCode, settings.autoSave, locked, shared, binding);
     const { active } = fs;
+    const live = Boolean(shared && active && !active.local);
+    const socket = presence?.status === "Connected" ? connection?.socket : null;
+    const readOnly = locked || (live && (!socket || !active.liveReady));
     const [explorer, setExplorer] = useState(() => window.innerWidth > 760);
     const [bottom, setBottom] = useState(() => window.innerHeight > 600);
     const [tab, setTab] = useState("Standard Input");
@@ -139,6 +150,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
 
     function action(id) {
         dismiss();
+        if (locked && ["new", "snippet", "template"].includes(id)) return;
         if (id === "new") return modal("New file");
         if (id === "save") return fs.save(true);
         if (id === "settings") return modal("Settings");
@@ -158,7 +170,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
 
     function insert(text) {
         const instance = editor.current;
-        if (!instance) return;
+        if (!instance || readOnly) return;
         dismiss();
         instance.focus();
         instance.pushUndoStop();
@@ -167,11 +179,20 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
     }
 
     const target = fs.entries.find((f) => f._id === dialog?.file?._id);
-    const title = dialog?.name;
+    const title =
+        locked && !["Quick open", "Tab actions", "Settings", "Commands"].includes(dialog?.name)
+            ? null
+            : dialog?.name;
     const props = {
         roomId: room._id,
         file: active,
-        readOnly: fs.deleting === active?._id,
+        readOnly: readOnly || fs.deleting === active?._id,
+        binding,
+        setBinding,
+        live,
+        socket,
+        problem: fs.setError,
+        syncPatch: (patch) => fs.replace(active._id, patch),
         settings,
         focusRef: editor,
         change: (content) => fs.replace(active._id, { content }),
@@ -181,6 +202,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
     return (
         <div ref={root} className="cc-ide">
             <WorkspaceNavbar
+                presence={presence}
                 room={room}
                 fs={fs}
                 onBack={back}
@@ -191,6 +213,19 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                 modal={modal}
                 run={run}
             />
+            {locked && (
+                <div className="strip alert" role="status">
+                    <TriangleAlert size={16} /> {presence.status}. Read-only workspace. Open any
+                    draft to copy or download it.
+                    {active && <button onClick={() => fs.download(active)}>Download file</button>}
+                </div>
+            )}
+            {live && !locked && active.liveError && (
+                <div className="strip alert">
+                    Sync paused. Download this draft before refreshing.
+                    <button onClick={() => fs.download(active)}>Download draft</button>
+                </div>
+            )}
             {(notice || fs.error) && (
                 <div className="strip alert" role="alert">
                     <TriangleAlert size={16} />
@@ -219,7 +254,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                     <Tool
                         icon={FilePlus2}
                         label="Create file"
-                        disabled={fs.busy}
+                        disabled={locked || fs.busy}
                         onClick={() => modal("New file")}
                     />
                     <Tool
@@ -235,7 +270,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                     <Tool
                         icon={SaveAll}
                         label="Save all"
-                        disabled={fs.busy || !fs.dirty.length}
+                        disabled={locked || fs.busy || !fs.dirty.length}
                         onClick={() => fs.save(true)}
                     />
                     <Tool
@@ -301,7 +336,10 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                                 <strong>
                                     {fs.busy ? "Loading files…" : "Open a file to start"}
                                 </strong>
-                                <button disabled={fs.busy} onClick={() => modal("New file")}>
+                                <button
+                                    disabled={locked || fs.busy}
+                                    onClick={() => modal("New file")}
+                                >
                                     New file
                                 </button>
                                 <button onClick={() => modal("Quick open")}>
@@ -329,7 +367,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                         />
                     </div>
                 </main>
-                {panel && (
+                {panel && (!locked || panel === "Participants") && (
                     <div className="side right" style={{ width: right }}>
                         <Resizer
                             label="Collaboration width"
@@ -340,6 +378,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                             max={480}
                         />
                         <ParticipantsPanel
+                            presence={presence}
                             key={panel}
                             room={room}
                             panel={panel}
@@ -349,7 +388,13 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                     </div>
                 )}
             </div>
-            <WorkspaceStatusBar room={room} fs={fs} settings={settings} position={position} />
+            <WorkspaceStatusBar
+                presence={presence}
+                room={room}
+                fs={fs}
+                settings={settings}
+                position={position}
+            />
             {title === "Invite" && <ShareRoomModal roomCode={room.roomCode} onClose={dismiss} />}
             {title && title !== "Invite" && (
                 <Dialog key={title} title={title} close={dismiss}>
@@ -397,7 +442,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                                 : ["Rename", "Duplicate", "Delete"]
                             ).map((a) => (
                                 <button
-                                    disabled={fs.busy}
+                                    disabled={locked || fs.busy}
                                     key={a}
                                     onClick={() => {
                                         if (a === "New file" || a === "New folder") {
@@ -496,7 +541,7 @@ export default function WorkspaceContent({ room, starterCode, onExit }) {
                                     <input type="checkbox" name="starter" defaultChecked />
                                 </label>
                             )}
-                            <button className="primary" disabled={fs.busy}>
+                            <button className="primary" disabled={locked || fs.busy}>
                                 {title}
                             </button>
                         </form>

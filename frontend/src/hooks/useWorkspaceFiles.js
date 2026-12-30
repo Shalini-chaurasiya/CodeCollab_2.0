@@ -21,7 +21,14 @@ function stored(file) {
     return { ...file, saved: file.content };
 }
 
-export default function useWorkspaceFiles(roomId, sample, autoSave) {
+export default function useWorkspaceFiles(
+    roomId,
+    sample,
+    autoSave,
+    locked = false,
+    shared = false,
+    binding = null,
+) {
     const preview = sample !== undefined;
     const api = fileService(roomId);
     const [files, setFiles] = useState(() =>
@@ -116,7 +123,7 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
     const edits = useRef(0);
     const lock = useRef(false);
     const active = files.find((f) => f._id === current);
-    const dirty = files.filter((f) => f.content !== f.saved);
+    const dirty = files.filter((f) => f.livePending || f.content !== f.saved);
     const pending =
         dirty.length > 0 || files.some((f) => f.local && !f.source && f.kind !== "folder");
 
@@ -143,12 +150,30 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
     }
 
     function replace(id, patch) {
+        if (patch.confirmed) {
+            setFiles((old) =>
+                old.map((f) =>
+                    f._id === id && !f.liveReady && f.livePending === patch.confirmed
+                        ? {
+                              ...f,
+                              revision: Math.max(f.revision, patch.revision),
+                              livePending: null,
+                              saved: f.content,
+                          }
+                        : f,
+                ),
+            );
+            return;
+        }
         if ("content" in patch) edits.current++;
         setFiles((old) => old.map((f) => (f._id === id ? { ...f, ...patch } : f)));
     }
 
     function load(rows) {
-        const merged = [...rows.map(stored), ...files.filter((f) => f.local)];
+        const merged = [
+            ...rows.map((row) => ({ ...stored(row), reloadId: crypto.randomUUID() })),
+            ...files.filter((f) => f.local),
+        ];
         setFiles(merged);
         setParentId(null);
         const ids = merged.filter((f) => f.kind !== "folder" && !f.local).map((f) => f._id);
@@ -207,7 +232,7 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
     }, [pending, busy, preview, files.length]);
 
     async function perform(task) {
-        if (lock.current || busy) return;
+        if (locked || lock.current || busy) return;
         lock.current = true;
         setBusy(true);
         setError("");
@@ -223,9 +248,14 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
     }
 
     function save(all = false, automatic = false) {
+        if (locked) return;
         if (!all && active?.local) {
             download(active);
             replace(active._id, { saved: active.content });
+            return;
+        }
+        if (shared) {
+            binding.current?.flush();
             return;
         }
         return perform(async () => {
@@ -253,6 +283,8 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
 
     useEffect(() => {
         if (
+            locked ||
+            shared ||
             !autoSave ||
             !dirty.some((f) => !f.local) ||
             busy ||
@@ -394,6 +426,8 @@ export default function useWorkspaceFiles(roomId, sample, autoSave) {
         nameAction,
         remove,
         busy,
+        locked,
+        download,
         error,
         setError,
         preview,

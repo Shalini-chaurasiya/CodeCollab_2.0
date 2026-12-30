@@ -1,20 +1,39 @@
 import { languages } from "./languages";
 
-export default function WorkspaceStatusBar({ fs, room, position, settings }) {
-    const state = fs.active?.local
-        ? "Local copy"
-        : fs.busy
-          ? "Working…"
-          : fs.files.some((f) => f.conflict)
-            ? "Revision conflict"
-            : fs.dirty.length
-              ? fs.dirty.length + " unsaved"
-              : fs.preview
-                ? "In memory only"
-                : "Saved";
+export default function WorkspaceStatusBar({ fs, room, position, settings, presence }) {
+    const state =
+        !fs.preview && fs.active && !fs.active.local && !fs.locked
+            ? fs.active.liveError
+                ? "Sync paused"
+                : !fs.active.liveReady
+                  ? "Waiting for sync"
+                  : fs.active.livePending
+                    ? "Saving live edits..."
+                    : "Live saved"
+            : fs.active?.local
+              ? "Local copy"
+              : fs.busy
+                ? "Working…"
+                : fs.files.some((f) => f.conflict)
+                  ? "Revision conflict"
+                  : fs.dirty.length
+                    ? fs.dirty.length + " unsaved"
+                    : fs.preview
+                      ? "In memory only"
+                      : "Saved";
     return (
         <footer>
-            <span>{fs.preview ? "Local preview" : room.status + " room"}</span>
+            {fs.preview ? (
+                <span>Local preview</span>
+            ) : (
+                <>
+                    <span className="presence-status" data-status={presence.status}>
+                        {presence.status}
+                    </span>
+                    {!fs.locked && <span>{room.status} room</span>}
+                    {presence.count != null && <span>{presence.count} online</span>}
+                </>
+            )}
             <span>
                 {fs.files.length} {fs.files.length === 1 ? "file" : "files"}
             </span>
