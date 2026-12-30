@@ -78,15 +78,23 @@ app.use(passport.initialize());
 
 app.get("/api/health", (req, res) => {
 
-    res.status(200).json({
-
-        success: true,
-
+    const redis = app.locals.redis;
+    const healthy = !redis || redis.ready();
+    res.status(healthy ? 200 : 503).json({
+        success: healthy,
+        redis: !redis ? "disabled" : healthy ? "ready" : "unavailable",
+        editor: app.locals.presenceOnly ? "disabled" : "local",
         message: "CodeCollab backend is running"
 
     });
 });
 
+
+// Secondary nodes only serve presence sockets and health probes.
+app.use((req, res, next) => {
+    if (app.locals.presenceOnly) return res.status(503).json({ code: "PRESENCE_ONLY" });
+    next();
+});
 
 // Authentication Routes
 

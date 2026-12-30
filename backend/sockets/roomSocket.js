@@ -1,4 +1,4 @@
-﻿import Room from "../models/Room.js";
+import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { checkSession } from "../middleware/socketAuthMiddleware.js";
 import { createPresence } from "./presenceSocket.js";
@@ -7,8 +7,8 @@ function failure(code, message, roomId) {
     return { success: false, code, message, roomId };
 }
 
-export default function roomSockets(io) {
-    const presence = createPresence(io);
+export default function roomSockets(io, redis) {
+    const presence = createPresence(io, redis);
     // Invalidate in-flight reads when the REST layer changes membership or ends a room.
     const reads = new Map();
     async function roster(roomId) {

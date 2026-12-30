@@ -3,14 +3,29 @@ import createSocketServer from "../config/socket.js";
 import socketAuth, { socketToken, checkSession } from "../middleware/socketAuthMiddleware.js";
 import roomSockets from "./roomSocket.js";
 
-export default function attachSockets(server, app) {
+export default function attachSockets(server, app, redis, presenceOnly = false) {
     const io = createSocketServer(server);
-    const rooms = roomSockets(io);
+    redis?.install(io);
+    const rooms = roomSockets(io, redis);
+    if (redis) {
+        io.on("workspace:end", rooms.end);
+        io.on("workspace:refresh", rooms.refresh);
+    }
+    function notify(event, id) {
+        if (redis?.ready()) io.serverSideEmit(event, String(id));
+    }
     const editors = editorSockets(io);
     app.locals.workspaceSockets = {
-        end: rooms.end,
+        drain: editors.drain,
+        end(id) {
+            notify("workspace:end", id);
+            rooms.end(id);
+        },
         invalidate: editors.invalidate,
-        refresh: rooms.refresh,
+        refresh(id) {
+            notify("workspace:refresh", id);
+            return rooms.refresh(id);
+        },
         logout(token) {
             if (!token) return;
             for (const socket of io.sockets.sockets.values()) {
@@ -21,7 +36,14 @@ export default function attachSockets(server, app) {
     io.use(socketAuth);
     io.on("connection", (socket) => {
         rooms.register(socket);
-        editors.register(socket);
+        if (presenceOnly) {
+            const reject = (...args) => {
+                const ack = args.at(-1);
+                if (typeof ack === "function") ack({ success: false, code: "EDITOR_DISABLED" });
+            };
+            socket.on("editor:open", reject);
+            socket.on("editor:update", reject);
+        } else editors.register(socket);
         const timer = setTimeout(() => socket.disconnect(true), socket.data.expiresAt - Date.now());
         timer.unref();
         socket.once("disconnect", () => clearTimeout(timer));
