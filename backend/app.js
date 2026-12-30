@@ -5,14 +5,21 @@ import session from "express-session";
 
 import passport from "./config/passport.js";
 
+
+// Import Routes
+
 import authRoutes from "./routes/authRoutes.js";
 import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
+import roomRoutes from "./routes/roomRoutes.js";
+
 
 const app = express();
 
+
 // Middleware
+
 app.use(express.json());
 
 app.use(express.urlencoded({
@@ -21,6 +28,9 @@ app.use(express.urlencoded({
 
 app.use(cookieParser());
 
+
+// CORS Configuration
+
 app.use(
     cors({
         origin: process.env.CLIENT_URL,
@@ -28,12 +38,17 @@ app.use(
     })
 );
 
-// OAuth session configuration
+
+// OAuth Session Configuration
+
 app.use(
     session({
         name: "oauth.sid",
+
         secret: process.env.SESSION_SECRET,
+
         resave: false,
+
         saveUninitialized: false,
 
         cookie: {
@@ -45,9 +60,14 @@ app.use(
     })
 );
 
+
+// Initialize Passport
+
 app.use(passport.initialize());
 
-// Health check
+
+// Health Check
+
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
@@ -55,12 +75,26 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Authentication routes
+
+// Authentication Routes
+
 app.use("/api/auth", authRoutes);
+
 app.use("/api/auth", oauthRoutes);
+
 app.use("/api/auth", passwordRoutes);
 
-// Project routes
+
+// Project Management Routes
+
 app.use("/api/projects", projectRoutes);
+
+
+// Room Management Routes
+
+app.use("/api/rooms", roomRoutes);
+
+
+// Export App
 
 export default app;
