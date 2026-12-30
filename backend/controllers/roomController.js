@@ -378,7 +378,7 @@ export const joinRoom = async (req, res) => {
                     }
                 },
                 {
-                    new: true
+                    returnDocument: "after"
                 }
             );
 
@@ -415,7 +415,7 @@ export const joinRoom = async (req, res) => {
                 }
             },
             {
-                new: true
+                returnDocument: "after"
             }
         );
 
@@ -426,6 +426,7 @@ export const joinRoom = async (req, res) => {
             });
         }
 
+        req.app.locals.workspaceSockets?.refresh(updatedRoom._id);
         return res.status(200).json({
             success: true,
             status: "joined",
@@ -476,7 +477,7 @@ export const joinPublicRoom = async (req, res) => {
                 }
             },
             {
-                new: true
+                returnDocument: "after"
             }
         );
 
@@ -487,6 +488,7 @@ export const joinPublicRoom = async (req, res) => {
             });
         }
 
+        req.app.locals.workspaceSockets?.refresh(room._id);
         return res.status(200).json({
             success: true,
             status: "joined",
@@ -589,7 +591,7 @@ export const approveJoinRequest = async (req, res) => {
                 }
             },
             {
-                new: true
+                returnDocument: "after"
             }
         );
 
@@ -600,6 +602,7 @@ export const approveJoinRequest = async (req, res) => {
             });
         }
 
+        req.app.locals.workspaceSockets?.refresh(room._id);
         return res.status(200).json({
             success: true,
             message: "Join request approved"
@@ -650,7 +653,7 @@ export const rejectJoinRequest = async (req, res) => {
                 }
             },
             {
-                new: true
+                returnDocument: "after"
             }
         );
 
@@ -709,7 +712,7 @@ export const endRoom = async (req, res) => {
                 }
             },
             {
-                new: true
+                returnDocument: "after"
             }
         );
 
@@ -720,6 +723,7 @@ export const endRoom = async (req, res) => {
             });
         }
 
+        req.app.locals.workspaceSockets?.end(room._id);
         return res.status(200).json({
             success: true,
             message: "Room ended successfully"

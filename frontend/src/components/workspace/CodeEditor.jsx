@@ -1,3 +1,4 @@
+import { bindSharedFile, bindCursors } from "../../services/sharedEditor";
 import { useLayoutEffect, useRef } from "react";
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
@@ -26,13 +27,19 @@ export default function CodeEditor({
     diagnose,
     primary,
     readOnly,
+    live,
+    socket,
+    syncPatch,
+    problem,
+    binding,
+    setBinding,
 }) {
     const container = useRef(null);
     const instance = useRef(null);
     const views = useRef(new Map());
     const callbacks = useRef(null);
     useLayoutEffect(() => {
-        callbacks.current = { change, position, diagnose };
+        callbacks.current = { change, position, diagnose, file, syncPatch, problem };
     });
 
     useLayoutEffect(() => {
@@ -93,7 +100,9 @@ export default function CodeEditor({
             callbacks.current.position(editor.getPosition());
         }
         const edits =
-            primary && model.onDidChangeContent(() => callbacks.current.change(model.getValue()));
+            primary &&
+            !live &&
+            model.onDidChangeContent(() => callbacks.current.change(model.getValue()));
         const report = () =>
             callbacks.current.diagnose(monaco.editor.getModelMarkers({ resource: uri }));
         if (primary) report();
@@ -104,7 +113,7 @@ export default function CodeEditor({
             });
         return () => {
             if (primary) {
-                edits.dispose();
+                if (edits) edits.dispose();
                 markers.dispose();
             }
             if (editor.getModel()) {
@@ -113,12 +122,12 @@ export default function CodeEditor({
             }
             if (!model.isAttachedToEditor()) model.dispose();
         };
-    }, [path, primary, focusRef]);
+    }, [path, primary, focusRef, live]);
 
     useLayoutEffect(() => {
         const model = instance.current.getModel();
-        if (model.getValue() !== file.content) model.setValue(file.content);
-    }, [file.content, path]);
+        if (!live && model.getValue() !== file.content) model.setValue(file.content);
+    }, [file.content, path, live]);
 
     useLayoutEffect(() => {
         const editor = instance.current;
@@ -152,5 +161,41 @@ export default function CodeEditor({
             renderWhitespace,
         });
     }, [file.language, path, settings]);
+    useLayoutEffect(() => {
+        if (!live || !primary || !socket) return;
+        const { file: entry, syncPatch, problem } = callbacks.current;
+        const session = bindSharedFile({
+            socket,
+            roomId,
+            file: entry,
+            model: instance.current.getModel(),
+            patch: syncPatch,
+            problem,
+        });
+        setBinding(session);
+        return () => {
+            setBinding(null);
+            session.dispose();
+            syncPatch({ liveReady: false });
+        };
+    }, [live, primary, path, socket, roomId, file.reloadId, setBinding]);
+    useLayoutEffect(() => {
+        if (!live || !socket || !file.liveReady) return;
+        return bindCursors(socket, instance.current, roomId, file._id, file.liveEpoch);
+    }, [live, socket, path, roomId, file._id, file.liveEpoch, file.liveReady]);
+    useLayoutEffect(() => {
+        if (!live) return;
+        const listener = instance.current.onKeyDown((e) => {
+            if (
+                !(e.ctrlKey || e.metaKey) ||
+                ![monaco.KeyCode.KeyZ, monaco.KeyCode.KeyY].includes(e.keyCode)
+            )
+                return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!readOnly) binding.current?.undo(e.shiftKey || e.keyCode === monaco.KeyCode.KeyY);
+        });
+        return () => listener.dispose();
+    }, [live, readOnly, binding]);
     return <div ref={container} className="editor-pane" />;
 }

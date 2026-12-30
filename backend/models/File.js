@@ -30,6 +30,9 @@ const fileSchema = new mongoose.Schema(
             default: "plaintext",
         },
 
+        yState: { type: Buffer, select: false },
+        yEpoch: { type: String, select: false },
+
         content: {
             type: String,
             default: "",

@@ -18,6 +18,7 @@ import { languages } from "./languages";
 
 export default function WorkspaceNavbar({
     room,
+    presence,
     onBack,
     fullscreen,
     onToggleFullscreen,
@@ -27,7 +28,7 @@ export default function WorkspaceNavbar({
     modal,
     run,
 }) {
-    const count = room.participantCount ?? room.participants?.length;
+    const count = presence?.members?.length ?? room.participantCount ?? room.participants?.length;
     return (
         <header className="bar">
             <Tool label="Back to room" icon={ArrowLeft} onClick={onBack} />
@@ -39,7 +40,9 @@ export default function WorkspaceNavbar({
                 {room.name}
             </strong>
             <span className="quiet">{languages[room.language]?.label || room.language}</span>
-            <span className="room-state">{fs.preview ? "Preview" : room.status}</span>
+            <span className="room-state">
+                {fs.preview ? "Preview" : fs.locked ? presence.status : room.status}
+            </span>
             <div className="actions">
                 <Tool
                     icon={Save}
@@ -50,7 +53,7 @@ export default function WorkspaceNavbar({
                               ? "Save in memory"
                               : "Save (Ctrl+S)"
                     }
-                    disabled={fs.busy || !fs.active}
+                    disabled={fs.locked || fs.busy || !fs.active}
                     onClick={() => fs.save()}
                 >
                     <span>{fs.active?.local ? "Download" : "Save"}</span>
@@ -61,7 +64,7 @@ export default function WorkspaceNavbar({
                 <Tool
                     icon={UserPlus}
                     label={room.roomCode ? "Invite collaborators" : "Only the host can invite"}
-                    disabled={!room.roomCode}
+                    disabled={fs.locked || !room.roomCode}
                     onClick={() => modal("Invite")}
                 />
                 <Tool
@@ -70,24 +73,33 @@ export default function WorkspaceNavbar({
                     active={panel === "Participants"}
                     onClick={() => show("Participants")}
                 >
-                    {!fs.preview && count != null && count}
+                    {!fs.preview &&
+                        count != null &&
+                        (presence?.count != null ? presence.count + "/" + count : count)}
                 </Tool>
                 <Tool
                     icon={Video}
                     label={room.videoEnabled === false ? "Video disabled by host" : "Video call"}
-                    disabled={room.videoEnabled === false}
+                    disabled={fs.locked || room.videoEnabled === false}
                     active={panel === "Video"}
                     onClick={() => show("Video")}
                 />
                 <Tool
                     icon={Phone}
+                    disabled={fs.locked}
                     label="Voice call"
                     active={panel === "Voice"}
                     onClick={() => show("Voice")}
                 />
-                <Tool icon={MonitorUp} label="Screen sharing" onClick={() => show("Share")} />
+                <Tool
+                    icon={MonitorUp}
+                    disabled={fs.locked}
+                    label="Screen sharing"
+                    onClick={() => show("Share")}
+                />
                 <Tool
                     icon={MessageSquare}
+                    disabled={fs.locked}
                     label="Chat"
                     active={panel === "Chat"}
                     onClick={() => show("Chat")}

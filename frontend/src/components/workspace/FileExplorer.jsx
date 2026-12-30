@@ -99,7 +99,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                             style={{ "--indent": Math.min(depth, 6) * 10 + "px" }}
                             onContextMenu={(e) => {
                                 e.preventDefault();
-                                actions(file);
+                                if (!fs.locked) actions(file);
                             }}
                         >
                             <button
@@ -132,27 +132,27 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                                     <Tool
                                         icon={FilePlus2}
                                         label={"New file in " + fs.path(file)}
-                                        disabled={fs.busy}
+                                        disabled={fs.locked || fs.busy}
                                         onClick={() => startChild(file, "New file")}
                                     />
                                     <Tool
                                         icon={FolderPlus}
                                         label={"New folder in " + fs.path(file)}
-                                        disabled={fs.busy}
+                                        disabled={fs.locked || fs.busy}
                                         onClick={() => startChild(file, "New folder")}
                                     />
                                 </div>
                             )}
                             <Tool
                                 label={"Actions for " + file.name}
-                                icon={Ellipsis}
+                                icon={Ellipsis} disabled={fs.locked}
                                 onClick={() => actions(file)}
                             />
                             {file.local && folder && !file.parentId ? (
                                 <Tool
                                     label={"Close local folder " + file.name}
                                     icon={X}
-                                    disabled={fs.busy}
+                                    disabled={fs.locked || fs.busy}
                                     onClick={() => fs.closeLocal(file)}
                                 />
                             ) : (
@@ -160,14 +160,14 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                                     className="tool trash"
                                     label={(file.local ? "Remove copy of " : "Delete ") + file.name}
                                     icon={Trash2}
-                                    disabled={fs.busy}
+                                    disabled={fs.locked || fs.busy}
                                     onClick={() => fs.remove(file)}
                                 />
                             )}
                         </div>
                         {folder && (!closed || query) && (
                             <>
-                                {draft?.parent === file._id && (
+                                {!fs.locked && draft?.parent === file._id && (
                                     <form
                                         key={draft.action}
                                         className="child-form"
@@ -210,7 +210,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                                             type="submit"
                                             icon={Check}
                                             label="Create item"
-                                            disabled={fs.busy}
+                                            disabled={fs.locked || fs.busy}
                                         />
                                         <Tool
                                             icon={X}
@@ -239,7 +239,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                     <Tool
                         label="Refresh files"
                         icon={RefreshCw}
-                        disabled={fs.busy}
+                        disabled={fs.locked || fs.busy}
                         onClick={fs.refresh}
                     />
                 )}
@@ -249,7 +249,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                 <Tool
                     label="New file"
                     icon={FilePlus2}
-                    disabled={fs.busy}
+                    disabled={fs.locked || fs.busy}
                     onClick={() => create("New file")}
                 >
                     New file
@@ -257,7 +257,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                 <Tool
                     label="New folder"
                     icon={FolderPlus}
-                    disabled={fs.busy}
+                    disabled={fs.locked || fs.busy}
                     onClick={() => create("New folder")}
                 >
                     New folder
@@ -265,7 +265,7 @@ export default function FileExplorer({ fs, modal, hide, select }) {
                 <Tool
                     label="Open local folder"
                     icon={FolderOpen}
-                    disabled={fs.busy}
+                    disabled={fs.locked || fs.busy}
                     onClick={() => picker.current.click()}
                 >
                     Open local folder
