@@ -9,6 +9,7 @@ import {
     Terminal,
     Globe,
     Mail,
+    Bell,
     History,
     User,
     Settings,
@@ -43,6 +44,11 @@ const workspaceLinks = [
         name: "Public Rooms",
         path: "/dashboard/public-rooms",
         icon: Globe
+    },
+    {
+        name: "Notifications",
+        path: "/dashboard/notifications",
+        icon: Bell
     },
     {
         name: "Invitations",

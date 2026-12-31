@@ -124,7 +124,11 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const [explorer, setExplorer] = useState(() => prefs.explorer ?? window.innerWidth > 760);
     const [bottom, setBottom] = useState(() => prefs.bottom ?? window.innerHeight > 600);
     const [tab, setTab] = useState("Output");
-    const [panel, setPanel] = useState("");
+    const destination = new URLSearchParams(window.location.search).get("open");
+    const [panel, setPanel] = useState(
+        destination === "mention" ? "Chat" :
+        destination === "video" && room.videoEnabled !== false ? "Video" : ""
+    );
     const ended = presence?.status === "Room ended";
     const chatState = useChat(
         shared && (!locked || ended) ? room._id : null,
@@ -146,7 +150,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     },[left,right,height,explorer,bottom,split,prefs]);
     const [position, setPosition] = useState({ lineNumber: 1, column: 1 });
     const [problems, diagnose] = useState([]);
-    const [dialog, setDialog] = useState(null);
+    const [dialog, setDialog] = useState(["board","lecture"].includes(destination)?{name:"Board"}:null);
     const [notice, notify] = useState("");
     const lang = normalizeLanguage(room.language);
     const modal = (name, file) => setDialog({ name, file });

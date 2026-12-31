@@ -1,0 +1,167 @@
+.cc-bell,
+.cc-ide button.cc-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #d9d4ee;
+    padding: 8px;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+.cc-bell:hover {
+    background: #8b5cf633;
+}
+.cc-bell b {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    font: 600 10px/17px system-ui;
+    min-width: 17px;
+    text-align: center;
+    background: #854fe8;
+    color: white;
+    border-radius: 12px;
+    padding: 0 3px;
+}
+.cc-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #05061955;
+}
+.cc-inbox {
+    color: #e9e9fc;
+    font: 14px/1.5 system-ui;
+    max-width: 1040px;
+    margin: auto;
+    &.cc-pop {
+        position: absolute;
+        right: 3vw;
+        top: 68px;
+        width: min(420px, 94vw);
+        max-height: 80dvh;
+        overflow: auto;
+        border: 1px solid #393956;
+        border-radius: 16px;
+        background: #101325;
+        padding: 16px;
+        box-shadow: 0 24px 70px #0009;
+    }
+    & h1,
+    & h2 {
+        font-weight: 650;
+        flex: 1;
+    }
+    & h1 {
+        font-size: 26px;
+        margin-bottom: 16px;
+    }
+    & h2 {
+        font-size: 18px;
+    }
+    & article,
+    & .cc-tools,
+    & summary,
+    & button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    & .cc-tools {
+        flex-wrap: wrap;
+        margin: 12px 0;
+    }
+    & article {
+        padding: 16px 10px;
+        border-bottom: 1px solid #ffffff14;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    & article > div,
+    & article > a:not(.cc-more) {
+        flex: 1;
+        min-width: 130px;
+        overflow-wrap: anywhere;
+    }
+    & article span,
+    & time,
+    & p {
+        display: block;
+        color: #acb4cf;
+        font-size: 13px;
+    }
+    & time {
+        font-size: 11px;
+    }
+    & article b,
+    & img {
+        height: 34px;
+        width: 34px;
+        border-radius: 50%;
+        background: #46346a;
+        text-align: center;
+        line-height: 34px;
+    }
+    & .cc-unread {
+        background: #936bff14;
+        border-left: 3px solid #a484ff;
+    }
+    & article > svg,
+    & summary,
+    & .cc-more {
+        color: #bb9eff;
+    }
+    & button,
+    & select,
+    & input:not([type="checkbox"]) {
+        max-width: 100%;
+        border-radius: 9px;
+        padding: 8px 10px;
+        background: #1b2037;
+        border: 1px solid #343851;
+        font-size: 13px;
+        color: inherit;
+    }
+    & button,
+    & summary {
+        cursor: pointer;
+    }
+    & button::first-letter {
+        text-transform: uppercase;
+    }
+    & details {
+        background: #13172a;
+        padding: 13px;
+        border-radius: 12px;
+    }
+    & input[type="checkbox"] {
+        accent-color: #a27afa;
+    }
+    & label {
+        padding: 6px;
+    }
+    & button:hover,
+    & button[aria-pressed="true"],
+    & button.primary {
+        background: #6e40ca;
+        color: white;
+    }
+    & button:disabled {
+        opacity: 0.5;
+    }
+    & a:hover {
+        color: #c7aaff;
+    }
+    & .cc-more {
+        display: block;
+        padding: 10px 0;
+    }
+    & [role="alert"] {
+        color: #fca5b4;
+    }
+    & .cc-empty {
+        text-align: center;
+        padding: 38px 8px;
+    }
+}

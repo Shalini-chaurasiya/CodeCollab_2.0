@@ -1,3 +1,4 @@
+import {activity} from "../services/activityService.js";
 import mongoose from "mongoose";
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
@@ -117,6 +118,7 @@ export async function checkpoint(req, res) {
     )
         return send(res, { id: last.id });
     await commit(file, [...rows, row]);
+    await activity(req.user._id,"History","Created checkpoint · "+file.name,{room:req.room,key:"checkpoint:"+row.id});
     send(res, { id: row.id });
 }
 export async function restoreVersion(req, res) {
@@ -155,5 +157,6 @@ export async function restoreVersion(req, res) {
     const sockets = req.app.locals.workspaceSockets;
     sockets?.invalidate(file.roomId, file._id);
     sockets?.tree(file.roomId, { action: "Restored", name: file.name, ids: [String(file._id)] });
+    await activity(req.user._id,"History","Restored version · "+file.name,{room:req.room,key:"restore:"+restored.id});
     send(res, { revision: restored.revision, id: restored.id });
 }

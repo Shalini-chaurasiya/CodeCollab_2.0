@@ -1,3 +1,6 @@
+import Invitations from "./pages/Invitations";
+import Activity from "./pages/Activity";
+import {NotificationCenter} from "./components/Inbox";
 import SocketProvider from "./context/SocketContext";
 import {
     BrowserRouter,
@@ -251,17 +254,18 @@ export default function App() {
                                 <Route
                                     path="invitations"
                                     element={
-                                        <ComingSoon title="My Invitations" />
+                                        <Invitations />
                                     }
                                 />
 
 
+                                <Route path="notifications" element={<NotificationCenter />} />
                                 {/* Account Pages */}
 
                                 <Route
                                     path="activity"
                                     element={
-                                        <ComingSoon title="Recent Activity" />
+                                        <Activity />
                                     }
                                 />
 

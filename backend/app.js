@@ -11,6 +11,7 @@ import passport from "./config/passport.js";
 import authRoutes from "./routes/authRoutes.js";
 import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
 import studioRoutes from "./routes/studio.js";
@@ -125,6 +126,7 @@ app.use("/api/auth", passwordRoutes);
 
 // Project Management Routes
 
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/projects", projectRoutes);
 
 

@@ -2,6 +2,8 @@ import {createHash} from "node:crypto";
 import User from "../models/User.js";
 import mongoose from "mongoose";
 
+import {activity} from "../services/activityService.js";
+import {notify, pulse} from "../services/notificationService.js";
 import Room from "../models/Room.js";
 import Project from "../models/Project.js";
 
@@ -161,6 +163,7 @@ export const createRoom = async (req, res) => {
             });
         }
 
+        await activity(userId,"Room","Room created",{room});
         return res.status(201).json({
             success: true,
             message: "Room created successfully",
@@ -397,6 +400,7 @@ export const joinRoom = async (req, res) => {
                 });
             }
 
+            await notify({sender:userId,recipient:room.host,type:"request",title:"Room join request",message:room.name,room:room._id,key:pulse(userId,room._id,"request")});
             return res.status(202).json({
                 success: true,
                 status: "pending",
@@ -434,6 +438,8 @@ export const joinRoom = async (req, res) => {
             });
         }
 
+        await activity(userId,"Room","Joined room",{room:updatedRoom,key:pulse(userId,room._id,"join")});
+        await notify({sender:userId,recipient:room.host,type:"membership",title:"New participant",message:room.name,room:room._id,key:pulse(userId,room._id,"join")});
         req.app.locals.workspaceSockets?.refresh(updatedRoom._id);
         return res.status(200).json({
             success: true,
@@ -496,6 +502,8 @@ export const joinPublicRoom = async (req, res) => {
             });
         }
 
+        await activity(userId,"Room","Joined room",{room,key:pulse(userId,room._id,"join")});
+        await notify({sender:userId,recipient:room.host,type:"membership",title:"New participant",message:room.name,room:room._id,key:pulse(userId,room._id,"join")});
         req.app.locals.workspaceSockets?.refresh(room._id);
         return res.status(200).json({
             success: true,
@@ -611,6 +619,8 @@ export const approveJoinRequest = async (req, res) => {
         }
 
         req.app.locals.workspaceSockets?.refresh(room._id);
+        await notify({sender:req.user._id,recipient:userId,type:"membership",title:"Join request approved",message:room.name,room:room._id});
+        await activity(req.user._id,"Room","Join request approved",{room});
         return res.status(200).json({
             success: true,
             message: "Join request approved"
@@ -672,6 +682,8 @@ export const rejectJoinRequest = async (req, res) => {
             });
         }
 
+        await notify({sender:req.user._id,recipient:userId,type:"membership",title:"Join request rejected",message:room.name,room:room._id});
+        await activity(req.user._id,"Room","Join request rejected",{room});
         return res.status(200).json({
             success: true,
             message: "Join request rejected"
@@ -731,6 +743,7 @@ export const endRoom = async (req, res) => {
             });
         }
 
+        await activity(req.user._id,"Room","Room ended",{room});
         req.app.locals.workspaceSockets?.end(room._id);
         return res.status(200).json({
             success: true,

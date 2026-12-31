@@ -1,3 +1,4 @@
+import {connectInbox} from "../services/notificationService.js";
 import { BOARD_PAGES } from "../config/board.js";
 import BoardRoom from "../models/Room.js";
 import videoSockets from "./videoSocket.js";
@@ -11,6 +12,7 @@ import roomSockets from "./roomSocket.js";
 export default function attachSockets(server, app, redis, presenceOnly = false) {
     const io = createSocketServer(server);
     redis?.install(io);
+    if(!presenceOnly) connectInbox(io);
     const rooms = roomSockets(io, redis);
     const video = presenceOnly ? null : videoSockets(io);
     if (redis) {
@@ -30,7 +32,12 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
             notify("workspace:end", id);
             rooms.end(id);
         },
-        boardInvite(id,name){io.local.to("workspace:"+id).emit("board:invite",{roomId:String(id),name})},
+        boardInvite(id,name,recipients){
+            for(const sid of io.sockets.adapter.rooms.get("workspace:"+id)||[]){
+                const peer=io.sockets.sockets.get(sid);
+                if(peer&&recipients.has(String(peer.data.user.id)))peer.emit("board:invite",{roomId:String(id),name});
+            }
+        },
         studio(id,topic) {
             io.local.to("workspace:"+id).emit("studio:changed",{roomId:String(id),topic});
         },
@@ -51,6 +58,7 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     };
     io.use(socketAuth);
     io.on("connection", (socket) => {
+        socket.join("inbox:"+socket.data.user.id);
         rooms.register(socket);
         let lastCursor=0,lastInk=0;
 socket.on("board:live",async data=>{
