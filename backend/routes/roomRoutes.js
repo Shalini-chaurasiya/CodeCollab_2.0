@@ -1,3 +1,4 @@
+import {ownershipWrite} from "../middleware/ownership.js";
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 import {
@@ -17,7 +18,7 @@ const router = express.Router();
 
 router.use(authMiddleware);
 
-router.post("/", createRoom);
+router.post("/", ownershipWrite(createRoom));
 router.get("/", getMyRooms);
 router.get("/public", getPublicRooms);
 router.post("/join", joinRoom);

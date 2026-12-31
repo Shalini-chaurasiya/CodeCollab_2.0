@@ -185,8 +185,9 @@ export function callSession(socket, roomId, userId, render) {
         track.stop();
     }
     let raised = false;
+    let devices={};
     function constraints(kind) {
-        const id = sessionStorage.getItem("cc." + kind);
+        const id = sessionStorage.getItem("cc." + kind) || devices[kind];
         return {
             ...(id ? { deviceId: { ideal: id } } : {}),
             ...(kind === "audioinput"
@@ -294,20 +295,23 @@ export function callSession(socket, roomId, userId, render) {
                 "Call unavailable. Check devices, HTTPS and connection.",
         });
     }
-    async function join(mode, accept = false) {
+    async function join(mode, accept = false, defaults={}) {
         if (state.local || state.busy) return;
         const token = ++generation;
         const current = state.call;
         patch({ busy: true, error: "", incoming: false });
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: constraints("audioinput"),
-                video: mode === "video" && constraints("videoinput"),
-            });
+            devices=defaults;
+            const useAudio=devices.microphone!==false;
+            const useVideo=mode==="video"&&devices.camera!==false;
+            const stream=useAudio||useVideo?await navigator.mediaDevices.getUserMedia({
+                audio: useAudio&&constraints("audioinput"),
+                video: useVideo&&constraints("videoinput"),
+            }):new MediaStream();
             if (token !== generation || disposed) return stream.getTracks().forEach(stop);
             audio = stream.getAudioTracks()[0];
             camera = stream.getVideoTracks()[0];
-            if (!audio || (mode === "video" && !camera))
+            if ((useAudio&&!audio) || (useVideo&&!camera))
                 throw new DOMException("Device unavailable", "NotFoundError");
             const result = await request(current ? (accept ? "accept" : "join") : "start", {
                 mode,
@@ -319,7 +323,7 @@ export function callSession(socket, roomId, userId, render) {
             }
             servers = result.iceServers;
             patch({ call: result.call, local: result.peer, busy: false, limit: result.limit });
-            audio.onended = () => {
+            if(audio) audio.onended = () => {
                 audio = null;
                 publish();
             };

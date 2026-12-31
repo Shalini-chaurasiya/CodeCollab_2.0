@@ -29,4 +29,5 @@ const schema = new mongoose.Schema(
     { timestamps: true, collection: "workspacerecords" },
 );
 schema.index({ room: 1, kind: 1, user: 1, createdAt: -1 });
+schema.index({user:1,kind:1});
 export default mongoose.model("ExecutionHistory", schema);

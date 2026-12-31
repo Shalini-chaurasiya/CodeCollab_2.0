@@ -1,5 +1,6 @@
 import {activity} from "../services/activityService.js";
 import {notify,announce} from "../services/notificationService.js";
+import {ownershipWrite} from "../middleware/ownership.js";
 import { BOARD_PAGES } from "../config/board.js";
 import express from "express";
 import mongoose from "mongoose";
@@ -84,7 +85,7 @@ router.get("/", (req, res) => {
         inviteUntil: host ? room.inviteUntil : null,
     });
 });
-router.post("/manage", rateLimit({windowMs:60000,limit:30,keyGenerator:req=>String(req.user._id)}), async (req, res) => {
+router.post("/manage", rateLimit({windowMs:60000,limit:30,keyGenerator:req=>String(req.user._id)}), ownershipWrite(async (req, res) => {
     const { room, host, manager, send } = req.studio;
     const { action, target } = req.body;
     check(manager, "Manager only", 403);
@@ -155,7 +156,7 @@ router.post("/manage", rateLimit({windowMs:60000,limit:30,keyGenerator:req=>Stri
     }
     send("members");
     res.json({ token });
-});
+}));
 router.use("/runs",executionRoutes);
 router.post("/assist", limit, async (req, res) => {
     const answer = await guarded(req, () => assist(req.body));

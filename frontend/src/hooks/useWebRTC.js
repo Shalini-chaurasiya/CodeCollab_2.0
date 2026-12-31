@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { callSession } from "../services/webrtcService";
 
-export default function useWebRTC(socket, roomId, userId, show) {
+export default function useWebRTC(socket, roomId, userId, show, media) {
     const session = useRef(null);
     const [snapshot, update] = useState(null);
     useEffect(() => {
@@ -23,7 +23,7 @@ export default function useWebRTC(socket, roomId, userId, show) {
         otherTab: !me && state.call?.participants.some((p) => p.id === userId),
         join(mode, accept) {
             if (accept) show("Video");
-            session.current?.join(mode, accept);
+            session.current?.join(mode, accept,media);
         },
         toggle: (kind) => session.current?.toggle(kind),
         leave: () => session.current?.leave(),

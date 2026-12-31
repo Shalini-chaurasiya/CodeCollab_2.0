@@ -1,4 +1,4 @@
-﻿const defaults = {
+const defaults = {
     theme: "vs-dark",
     fontFamily: "Consolas, monospace",
     fontSize: 15,
@@ -8,6 +8,7 @@
     minimap: true,
     lineNumbers: true,
     autoSave: false,
+    formatOnSave: false,
     cursorStyle: "line",
     cursorBlinking: "blink",
     renderWhitespace: "selection",
@@ -25,6 +26,7 @@ const fields = {
     minimap: ["Minimap"],
     lineNumbers: ["Line numbers"],
     autoSave: ["Auto-save all drafts after 1.2 s"],
+    formatOnSave: ["Format on save"],
     cursorStyle: ["Cursor", ["line", "block", "underline"]],
     cursorBlinking: ["Blinking", ["blink", "smooth", "phase", "expand", "solid"]],
     renderWhitespace: ["Whitespace", ["none", "boundary", "selection", "trailing", "all"]],

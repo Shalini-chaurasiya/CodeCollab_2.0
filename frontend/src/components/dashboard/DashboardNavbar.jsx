@@ -91,7 +91,7 @@ export default function DashboardNavbar({ onMenuClick }) {
                             </p>
 
                             <p className="text-xs text-slate-500">
-                                Developer
+                                {user?.developerRole || "Developer"}
                             </p>
 
                         </div>

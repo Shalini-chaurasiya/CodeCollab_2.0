@@ -1,3 +1,4 @@
+import {ownershipWrite} from "../middleware/ownership.js";
 import express from "express";
 
 import {
@@ -16,7 +17,7 @@ const router = express.Router();
 // Protect all project routes
 router.use(authMiddleware);
 
-router.post("/", createProject);
+router.post("/", ownershipWrite(createProject));
 
 router.get("/", getMyProjects);
 

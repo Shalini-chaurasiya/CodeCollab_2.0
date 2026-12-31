@@ -16,6 +16,7 @@ const schema = new mongoose.Schema(
 schema.index({ room: 1, _id: -1 });
 schema.index({ project: 1, _id: -1 });
 schema.index({ actor: 1, _id: -1 });
+schema.index({ actor: 1, createdAt: -1 });
 schema.index({ key: 1 }, { unique: true });
 schema.index({ removeAt: 1 }, { expireAfterSeconds: 0 });
 export default mongoose.model("Activity", schema);

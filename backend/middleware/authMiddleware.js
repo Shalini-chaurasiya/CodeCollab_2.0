@@ -1,4 +1,4 @@
-﻿import jwt from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 export async function verifySession(token) {
@@ -17,7 +17,7 @@ export async function verifySession(token) {
     }
 
     const user = await User.findById(decoded.id).select(
-        "name email avatar bio provider createdAt sessionVersion",
+        "name email avatar bio provider createdAt sessionVersion +profile",
     );
     if (
         !user ||
@@ -27,15 +27,25 @@ export async function verifySession(token) {
         return { message: "Session expired. Please sign in again." };
     }
     const profile = user.toObject();
+    profile.developerRole = profile.profile?.role;
+    delete profile.profile;
     delete profile.sessionVersion;
-    return { user: profile, expiresAt: decoded.exp * 1000 };
+    return {
+        user: profile,
+        expiresAt: decoded.exp * 1000,
+        authenticatedAt: (decoded.authTime ?? decoded.iat) * 1000,
+        version: decoded.version ?? 0,
+    };
 }
 
 export default async function authMiddleware(req, res, next) {
     try {
-        const { user, message } = await verifySession(req.cookies.token);
+        const { user, message, authenticatedAt, version, expiresAt } = await verifySession(
+            req.cookies.token,
+        );
         if (!user) return res.status(401).json({ success: false, message });
         req.user = user;
+        req.accountSession = { authenticatedAt, version, expiresAt };
         next();
     } catch {
         return res.status(500).json({ success: false, message: "Internal server error" });

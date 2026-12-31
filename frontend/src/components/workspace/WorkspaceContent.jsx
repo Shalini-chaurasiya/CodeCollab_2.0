@@ -13,6 +13,7 @@ import CallAudio from "../video/CallAudio";
 import useWebRTC from "../../hooks/useWebRTC";
 import ChatPanel from "../chat/ChatPanel";
 import useChat from "../../hooks/useChat";
+import api from "../../services/api";
 import useSocket from "../../hooks/useSocket";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -95,6 +96,29 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const [settings, configure] = useState(readPrefs);
     const locked = Boolean(presence?.locked);
     const connection = useSocket();
+    const [media,setMedia]=useState({camera:false,microphone:false});
+    const queue=useRef(Promise.resolve());
+    useEffect(()=>{
+        let active=true;
+        async function load(){
+            try{
+                const {data}=await api.get("/account/preferences");
+                if(!active)return;
+                configure(old=>({...old,...data.editor}));
+                setMedia(data.media);
+            }catch{if(active)notify("Account preferences unavailable. Using local editor settings.")}
+        }
+        load();
+        connection.socket?.on("preferences:changed",load);
+        connection.socket?.on("connect",load);
+        return ()=>{active=false;connection.socket?.off("preferences:changed",load);connection.socket?.off("connect",load);};
+    },[connection.socket]);
+    function updateEditor(next){
+        configure(next);
+        try{localStorage.setItem(preferences,JSON.stringify(next))}catch{notify("Browser storage unavailable.")}
+        const editor=Object.fromEntries(Object.keys(Settings.defaults).map(k=>[k,next[k]]));
+        queue.current=queue.current.then(()=>api.patch("/account/preferences",{editor})).catch(()=>notify("Could not sync editor preferences."));
+    }
     const binding = useRef(null);
     const setBinding = useCallback((session) => {
         binding.current = session;
@@ -218,6 +242,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
         room._id,
         presence?.userId,
         setPanel,
+        media,
     );
     const showPanel = (name) => {
         if (name === "Share" && video.me) {
@@ -306,7 +331,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
             if (!["s", "p"].includes(key)) return;
             e.preventDefault();
             e.stopPropagation();
-            if (key === "s") fs.save(e.shiftKey);
+            if (key === "s") saveEditor(e.shiftKey);
             else modal(e.shiftKey ? "Commands" : "Quick open");
         };
         window.addEventListener("keydown", keys, true);
@@ -327,7 +352,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
         if (id === "zip") return exportEntry(null);
         if (id === "new") return modal("New file");
         if (id === "folder") return modal("New folder");
-        if (id === "save") return fs.save(true);
+        if (id === "save") return saveEditor(true);
         if (id === "settings") return modal("Settings");
         if (id === "split") return setSplit(!split);
         const instance = editor.current;
@@ -358,6 +383,20 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
         locked && !["Quick open", "Tab actions", "Settings", "Commands"].includes(dialog?.name)
             ? null
             : dialog?.name;
+    const latestFiles=useRef(fs);
+    useEffect(()=>{latestFiles.current=fs},[fs]);
+    async function saveEditor(all=false){
+        const instance=editor.current;
+        if(settings.formatOnSave&&!readOnly&&instance){
+            const action=instance.getAction("editor.action.formatDocument");
+            if(action?.isSupported()){
+                try{await action.run()}catch{notify("Formatter unavailable. Saving without formatting.")}
+                await new Promise(resolve=>requestAnimationFrame(resolve));
+                if(editor.current!==instance||latestFiles.current.active?._id!==active?._id)return;
+            }
+        }
+        latestFiles.current.save(all);
+    }
     const props = {
         roomId: room._id,
         file: active,
@@ -402,6 +441,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                     panel={panel}
                     show={showPanel}
                     modal={modal}
+                    saveEditor={saveEditor}
                     run={()=>run()} runDisabled={readOnly||!active||!!active?.local}
                 />
                 {locked && (
@@ -495,7 +535,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                             icon={SaveAll}
                             label="Save all"
                             disabled={locked || fs.busy || !fs.dirty.length}
-                            onClick={() => fs.save(true)}
+                            onClick={() => saveEditor(true)}
                         />
                         <Tool
                             icon={SquareTerminal}
@@ -710,14 +750,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                         {title === "Settings" && (
                             <Settings
                                 settings={settings}
-                                set={(next) => {
-                                    configure(next);
-                                    try {
-                                        localStorage.setItem(preferences, JSON.stringify(next));
-                                    } catch {
-                                        notify("Preferences apply to this tab only.");
-                                    }
-                                }}
+                                set={updateEditor}
                             />
                         )}
                         <WorkspaceDialogs

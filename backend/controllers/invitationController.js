@@ -23,8 +23,9 @@ export async function invite(req, res) {
     ensure(
         kinds.includes(kind) && valid(resource) && typeof email === "string" && email.length <= 254,
     );
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("_id");
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("_id +preferences");
     ensure(user && !sender.equals(user._id), "Choose another registered user.");
+    ensure(user.preferences?.privacy?.invitations !== false,"This user does not accept invitations.",403);
     const recipient = user._id;
     const filter = permission(kind, resource, sender, recipient);
     const entity = await (kind === "project" ? Project : Room).findOne(filter);

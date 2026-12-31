@@ -1,0 +1,407 @@
+.cc-account {
+    color: #e5e7f7;
+    max-width: 1050px;
+    margin: auto;
+    font: 14px/1.55 system-ui;
+    overflow-wrap: anywhere;
+    &.ac-public {
+        padding: 5vh 3vw;
+        min-height: 100vh;
+        background: #080b16;
+    }
+    & .ac-panel,
+    & .ac-card {
+        background: #111525;
+        border: 1px solid #ffffff16;
+        border-radius: 20px;
+        margin-bottom: 18px;
+        overflow: hidden;
+    }
+    & .ac-panel,
+    & .ac-body {
+        padding: clamp(16px, 3vw, 32px);
+    }
+    & .ac-cover {
+        background:
+            radial-gradient(ellipse at 70% 120%, #9d56ed 0%, transparent 65%),
+            linear-gradient(125deg, #252345, #4c348f 60%, #19192e);
+        height: clamp(130px, 19vw, 235px);
+    }
+    & img {
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+    }
+    & .ac-avatar {
+        border-radius: 50%;
+        width: 106px;
+        height: 106px;
+        border: 5px solid #111525;
+        overflow: hidden;
+        background: #6840af;
+        text-align: center;
+        font-size: 50px;
+        line-height: 96px;
+        margin-top: -78px;
+    }
+    & h1 {
+        font-weight: 700;
+        font-size: 28px;
+        letter-spacing: -0.6px;
+    }
+    & h2 {
+        font-size: 19px;
+        font-weight: 600;
+        margin-bottom: 14px;
+    }
+    & p,
+    & .ac-row span {
+        color: #b0bad4;
+        margin: 6px 0;
+    }
+    & p[role="status"],
+    & [role="alert"] {
+        color: #d9baff;
+        background: #241d41;
+        border-radius: 8px;
+        padding: 10px;
+    }
+    & .ac-bio {
+        white-space: pre-wrap;
+        color: #e0dfef;
+        max-width: 72ch;
+    }
+    & .ac-row,
+    & .ac-row span,
+    & button,
+    & .ac-button,
+    & a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    & .ac-row {
+        margin: 12px 0;
+        gap: 14px;
+    }
+    & .ac-top {
+        justify-content: space-between;
+        margin-top: 0;
+    }
+    & .ac-chip {
+        border-radius: 18px;
+        padding: 4px 11px;
+        background: #302550;
+    }
+    & a {
+        color: #c2a7ff;
+    }
+    & button,
+    & .ac-button {
+        cursor: pointer;
+        border-radius: 10px;
+        border: 1px solid #393753;
+        background: #1d2137;
+        color: #edeaf8;
+        padding: 9px 14px;
+        width: fit-content;
+    }
+    & button.accent,
+    & button[aria-pressed="true"] {
+        background: #703add;
+        border-color: #8155ee;
+    }
+    & button.danger {
+        background: #762342;
+    }
+    & button:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+    & button:hover,
+    & .ac-button:focus-within {
+        border-color: #b794ff;
+    }
+    & label {
+        display: block;
+        color: #c5cbe4;
+        margin: 9px 0;
+    }
+    & input:not([type="checkbox"], [type="file"]),
+    & select,
+    & textarea {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        background: #090e1c;
+        padding: 10px 12px;
+        border-radius: 9px;
+        border: 1px solid #323854;
+        margin: 5px 0;
+        color: #eff0fc;
+    }
+    & input[type="checkbox"] {
+        accent-color: #9663ff;
+        margin-right: 8px;
+    }
+    & .ac-grid,
+    & .stack,
+    & .ac-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+        gap: 6px 16px;
+    }
+    & .ac-metrics {
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        color: #adb6d0;
+    }
+    & .ac-metrics strong {
+        display: block;
+        font-size: 24px;
+        color: #c6abff;
+    }
+    & form {
+        margin-bottom: 18px;
+    }
+    & .ac-divider {
+        border-top: 1px solid #ffffff18;
+        margin: 20px 0;
+    }
+}
+
+.cc-account {
+    &.account-settings {
+        container-type: inline-size;
+        max-width: 980px;
+    }
+    & .settings-layout {
+        margin-top: 24px;
+    }
+    & .settings-layout nav {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 4px;
+        padding: 5px;
+        margin-bottom: 20px;
+        background: #101424;
+        border: 1px solid #ffffff14;
+        border-radius: 15px;
+    }
+    & .settings-layout nav button {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: nowrap;
+        color: #aab4cc;
+        background: transparent;
+        border: 1px solid transparent;
+        padding: 12px 2px;
+        font-weight: 550;
+        white-space: nowrap;
+        transition: color .15s, background .15s;
+    }
+    & .settings-layout nav button:hover {
+        color: white;
+        background: #ffffff09;
+    }
+    & .settings-layout nav button[aria-pressed="true"] {
+        color: #ede5ff;
+        background: linear-gradient(115deg, #49317d, #35265b);
+        border-color: #7650bd;
+    }
+    & .settings-layout nav button[aria-pressed="true"] svg {
+        color: #d2baff;
+    }
+    & .settings-layout .ac-panel {
+        margin-bottom: 0;
+        border-radius: 16px;
+    }
+    & .account-removal {
+        margin-top: 24px;
+        border-top: 1px solid #ffffff18;
+        padding-top: 20px;
+    }
+    & .account-removal > summary {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: #fda4af;
+        cursor: pointer;
+        width: fit-content;
+    }
+    & .account-removal[open] > summary {
+        margin-bottom: 18px;
+    }
+    & .account-removal[open] > summary svg:last-child {
+        transform: rotate(180deg);
+    }
+    & .identity-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 10px 0;
+    }
+    & .identity-row p {
+        margin: 0;
+        font-size: 13px;
+    }
+    & .identity-row strong {
+        font-size: 16px;
+    }
+    & .identity-row a {
+        margin-left: auto;
+    }
+    & .small-avatar {
+        overflow: hidden;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #9853ff, #493498);
+        font-size: 21px;
+        font-weight: 600;
+    }
+    & h3 {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+    & h4 {
+        margin-top: 18px;
+        font-weight: 600;
+    }
+    & .change-email summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: fit-content;
+        cursor: pointer;
+        color: #c2a7ff;
+    }
+    & .change-email[open] summary svg:last-child {
+        transform: rotate(180deg);
+    }
+    & .change-email {
+        margin: 14px 0 0;
+    }
+    & .change-email + h3 {
+        margin-top: 24px;
+        border-top: 1px solid #ffffff18;
+        padding-top: 22px;
+    }
+    & .change-email + .ac-divider {
+        margin-top: 24px;
+    }
+    & .settings-layout form {
+        max-width: 500px;
+    }
+    & .settings-layout form button {
+        margin-top: 16px;
+    }
+    & .settings-layout a {
+        font-weight: 500;
+        width: fit-content;
+        margin-top: 10px;
+    }
+    & a:hover {
+        text-decoration: underline;
+    }
+    & :is(button, summary, a):focus-visible,
+    & .ac-button:focus-within {
+        outline: 2px solid #bd97ff;
+        outline-offset: 3px;
+    }
+    & .ac-cover {
+        height: clamp(122px, 14vw, 190px);
+        background:
+            radial-gradient(ellipse at 80% 10%, #7545c4, transparent 67%),
+            linear-gradient(110deg, #1f1940, #493481);
+    }
+    & .ac-cover svg {
+        width: 100%;
+        height: 100%;
+    }
+    & .ac-avatar {
+        background: linear-gradient(145deg, #9c65ff, #46268c);
+        font-size: 42px;
+        font-weight: 600;
+    }
+    & .ac-row.profile-name {
+        margin: 0;
+    }
+    & .profile-name .privacy-tag {
+        background: #24293f;
+        font-size: 12px;
+        border: 1px solid #ffffff14;
+        border-radius: 20px;
+        padding: 3px 10px;
+    }
+    & .profile-name + p {
+        margin-top: 0;
+        color: #c0aaff;
+    }
+    & .ac-body .ac-row:empty {
+        display: none;
+    }
+    & .ac-body h3 {
+        margin-top: 16px;
+    }
+    & .ac-body .ac-bio {
+        line-height: 1.7;
+        color: #b8c1d8;
+    }
+    & .ac-metrics {
+        gap: 12px;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    & .ac-metrics > div {
+        border-left: 2px solid #7049b3;
+        padding-left: 12px;
+        font-size: 13px;
+    }
+    & .ac-metrics strong {
+        color: #edeaff;
+        line-height: 1.25;
+        margin-bottom: 5px;
+    }
+    @media (max-width: 1100px) {
+        & .ac-metrics {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @container (max-width: 780px) {
+        & .settings-layout nav button {
+            flex-direction: column;
+            gap: 6px;
+            font-size: 12px;
+        }
+    }
+    @container (max-width: 620px) {
+        & .settings-layout nav {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            margin-bottom: 14px;
+        }
+    }
+    @container (max-width: 315px) {
+        & .settings-layout nav {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 520px) {
+        & .ac-avatar {
+            width: 82px;
+            height: 82px;
+            line-height: 72px;
+            margin-top: -50px;
+            font-size: 32px;
+        }
+        & .identity-row a {
+            margin-left: 0;
+        }
+        & .ac-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+}

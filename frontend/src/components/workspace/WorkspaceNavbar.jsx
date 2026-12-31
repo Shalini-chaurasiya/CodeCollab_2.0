@@ -32,7 +32,7 @@ export default function WorkspaceNavbar({
     show,
     panel,
     modal,
-    run,runDisabled,
+    run,runDisabled,saveEditor,
 }) {
     const count = presence?.members?.length ?? room.participantCount ?? room.participants?.length;
     return (
@@ -61,7 +61,7 @@ export default function WorkspaceNavbar({
                               : "Save (Ctrl+S)"
                     }
                     disabled={fs.locked || fs.busy || !fs.active}
-                    onClick={() => fs.save()}
+                    onClick={() => saveEditor()}
                 >
                     <span>{fs.active?.local ? "Download" : "Save"}</span>
                 </Tool>
