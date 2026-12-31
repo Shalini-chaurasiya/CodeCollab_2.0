@@ -27,7 +27,7 @@ import WelcomeBanner from "../components/dashboard/WelcomeBanner.jsx";
 import QuickActions from "../components/dashboard/QuickActions.jsx";
 import StatsCard from "../components/dashboard/StatsCard.jsx";
 import RecentProjects from "../components/dashboard/RecentProjects.jsx";
-import RecentActivity from "../components/dashboard/RecentActivity.jsx";
+import Activity from "./Activity";
 
 import CreateRoomModal from "../components/rooms/CreateRoomModal.jsx";
 import JoinRoomModal from "../components/rooms/JoinRoomModal.jsx";
@@ -54,7 +54,7 @@ export default function Dashboard() {
     const [showJoinRoom, setShowJoinRoom] =
         useState(false);
 
-    const activities = [];
+
 
 
     // FETCH DASHBOARD DATA
@@ -278,7 +278,7 @@ export default function Dashboard() {
 
             {/* Recent Activity */}
 
-            <RecentActivity activities={activities} />
+            <Activity compact />
 
 
             {/* Room Modals */}

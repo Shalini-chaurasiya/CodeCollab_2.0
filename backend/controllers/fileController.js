@@ -1,3 +1,4 @@
+import {activity} from "../services/activityService.js";
 import mongoose from "mongoose";
 
 import {automatic,historyFilter,readFile} from "../services/versionService.js";
@@ -369,6 +370,7 @@ const renameEntry = async (req, res) => {
 
 // Tree operations run in the same per-room queue as creation.
 function changed(req, action, file, ids = [file._id]) {
+    if(action!=="Saved") void activity(req.user._id,"File",action+" "+file.kind+" · "+file.name,{room:req.room});
     req.app.locals.workspaceSockets?.tree(req.room._id, {
         action,
         name: file.name,

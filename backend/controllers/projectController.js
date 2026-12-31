@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import {activity} from "../services/activityService.js";
 import Project from "../models/Project.js";
 
 const languages = [
@@ -61,6 +62,7 @@ export const createProject = async (req, res) => {
             members: []
         });
 
+        await activity(req.user._id,"Project","Project created",{project});
         return res.status(201).json({
             success: true,
             message: "Project created successfully",
@@ -273,6 +275,7 @@ export const updateProject = async (req, res) => {
             });
         }
 
+        await activity(req.user._id,"Project","Project updated",{project});
         return res.status(200).json({
             success: true,
             message: "Project updated successfully",

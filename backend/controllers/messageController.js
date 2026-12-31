@@ -1,3 +1,4 @@
+import {mentions,safe} from "../services/notificationService.js";
 import Room from "../models/Room.js";
 import Message, { ChatCounter, ChatRead } from "../models/Message.js";
 
@@ -8,7 +9,7 @@ const valid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 export async function authorize(room, user, active = false) {
     requireChat(valid(room));
     const data = await Room.findOne({ _id: room, $or: [{ host: user }, { participants: user }] })
-        .select("status host participants viewers coHosts")
+        .select("name status host participants viewers coHosts")
         .lean();
     requireChat(data, 403);
     requireChat(!active || data.status === "active", 409);
@@ -161,6 +162,7 @@ async function applyChange(action, room, user, input, publish) {
                     replyTo,
                 });
                 event = "message";
+                if(type==="text") await safe(mentions(members,user,body,message._id));
             } catch (error) {
                 if (error.code !== 11000) throw error;
                 message = await Message.findOne(key);

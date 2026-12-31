@@ -147,6 +147,24 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
     const b = await connect(memberToken);
     const second = await connect(memberToken);
     const pending = await connect(token(outsider));
+    await t.test("private inbox invalidation reaches both tabs without a workspace join", async () => {
+        let leaked = false;
+        const leak = () => { leaked = true; };
+        pending.on("inbox:changed", leak);
+        const updated = [event(b,"inbox:changed"),event(second,"inbox:changed")];
+        const response = await fetch(url+"/api/notifications/settings", {
+            method:"PATCH",
+            headers:{Cookie:"token="+memberToken,"Content-Type":"application/json"},
+            body:JSON.stringify({badge:false}),
+        });
+        assert.equal(response.status,200);
+        await Promise.all(updated);
+        await new Promise(resolve=>setTimeout(resolve,80));
+        pending.off("inbox:changed",leak);
+        assert.equal(leaked,false);
+        const prefs=await (await rest("notifications","GET",memberToken)).json();
+        assert.equal(prefs.settings.badge,false);
+    });
     await t.test("private and pending memberships rejected; no impersonation", async () => {
         assert.equal((await join(pending)).code, "DENIED");
         assert.equal((await join(b, String(other._id))).code, "DENIED");

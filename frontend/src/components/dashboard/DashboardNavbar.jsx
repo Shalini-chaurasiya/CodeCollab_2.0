@@ -1,3 +1,4 @@
+import InboxBell from "../Inbox";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -5,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     Menu,
     Search,
-    Bell,
+
     ChevronDown,
     User,
     Settings
@@ -18,7 +19,7 @@ export default function DashboardNavbar({ onMenuClick }) {
     const { user } = useAuth();
 
     const [showProfile, setShowProfile] = useState(false);
-    const [showNotifications, setShowNotifications] = useState(false);
+
 
     return (
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between gap-4 border-b border-white/10 bg-[#080b16]/95 px-4 backdrop-blur-xl md:px-8">
@@ -53,42 +54,7 @@ export default function DashboardNavbar({ onMenuClick }) {
 
             <div className="flex items-center gap-4">
 
-                {/* Notifications */}
-
-                <div className="relative">
-
-                    <button
-                        aria-label="Notifications"
-                        aria-expanded={showNotifications}
-                        onClick={() => {
-                            setShowNotifications(!showNotifications);
-                            setShowProfile(false);
-                        }}
-                        className="rounded-xl p-3 text-slate-400 transition hover:bg-white/5 hover:text-white"
-                    >
-                        <Bell size={21} />
-                    </button>
-
-                    <AnimatePresence>
-                        {showNotifications && (
-                            <motion.div
-                                initial={{ opacity: 0, y: -8 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -8 }}
-                                className="absolute right-0 top-14 w-64 rounded-xl border border-white/10 bg-[#111525] p-5 shadow-xl"
-                            >
-                                <h3 className="font-semibold">
-                                    Notifications
-                                </h3>
-
-                                <p className="mt-4 text-sm text-slate-400">
-                                    No new notifications.
-                                </p>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-
-                </div>
+                <InboxBell />
 
                 <div className="h-9 w-px bg-white/10" />
 
@@ -100,7 +66,7 @@ export default function DashboardNavbar({ onMenuClick }) {
                         aria-expanded={showProfile}
                         onClick={() => {
                             setShowProfile(!showProfile);
-                            setShowNotifications(false);
+
                         }}
                         className="flex items-center gap-3"
                     >

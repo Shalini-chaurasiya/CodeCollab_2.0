@@ -1,3 +1,5 @@
+import {activity} from "../services/activityService.js";
+import {notify,announce} from "../services/notificationService.js";
 import { BOARD_PAGES } from "../config/board.js";
 import express from "express";
 import mongoose from "mongoose";
@@ -82,7 +84,7 @@ router.get("/", (req, res) => {
         inviteUntil: host ? room.inviteUntil : null,
     });
 });
-router.post("/manage", async (req, res) => {
+router.post("/manage", rateLimit({windowMs:60000,limit:30,keyGenerator:req=>String(req.user._id)}), async (req, res) => {
     const { room, host, manager, send } = req.studio;
     const { action, target } = req.body;
     check(manager, "Manager only", 403);
@@ -147,6 +149,10 @@ router.post("/manage", async (req, res) => {
     const changed = await Room.updateOne(filter, update);
     check(changed.matchedCount, "Membership changed", 409);
     await req.app.locals.workspaceSockets?.refresh(room._id);
+    if(!["invite","revoke"].includes(action)){
+        await activity(req.user._id,"Permission","Room permission · "+action,{room});
+        if(!["lock","unlock"].includes(action))await notify({sender:req.user._id,recipient:target,type:"security",room:room._id,title:"Room access changed · "+action,message:room.name});
+    }
     send("members");
     res.json({ token });
 });
@@ -195,7 +201,15 @@ router.post("/teaching", async (req, res) => {
             } else update = { $pull: { writers: target, writeRequests: target } };
         }
     }
-    await Room.updateOne({ _id: room._id, status: "active" }, update);
+    const result=await Room.updateOne({ _id: room._id, status: "active" }, update);
+    if(result.modifiedCount && ["open","restrict"].includes(action)){
+        await activity(user,"Lecture",action==="restrict"?"Started lecture":"Opened collaborative editing",{room});
+        if(action==="restrict"&&!room.teaching)await announce(room,user,"lecture","Live lecture started");
+    }
+    if(result.modifiedCount && ["allow","deny"].includes(action)&&room.participants.includes(target)){
+        await activity(user,"Permission","Lecture writing access · "+action,{room});
+        await notify({sender:user,recipient:target,type:"security",title:"Writing permission · "+action,message:room.name,room:room._id});
+    }
     send("members");
     res.json({ success: true });
 });
@@ -264,7 +278,8 @@ function decoration(body) {
 }
 router.post("/invite-board", limit, async (req, res) => {
     checkWrite(req.studio);
-    req.app.locals.workspaceSockets?.boardInvite(req.params.roomId, req.user.name);
+    const recipients=await announce(req.studio.room,req.user._id,"board","Whiteboard invitation");
+    req.app.locals.workspaceSockets?.boardInvite(req.params.roomId,req.user.name,new Set(recipients.filter(Boolean)));
     res.json({ success: true });
 });
 router.get("/poll", async (req, res) => {

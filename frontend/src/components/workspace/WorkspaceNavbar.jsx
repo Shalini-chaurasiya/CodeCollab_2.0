@@ -15,6 +15,7 @@ import {
     Maximize2,
     Minimize2,
 } from "lucide-react";
+import InboxBell from "../Inbox";
 import { Tool } from "./Tools";
 import { languages } from "./languages";
 
@@ -49,6 +50,7 @@ export default function WorkspaceNavbar({
                 {fs.preview ? "Preview" : fs.locked ? presence.status : room.status}
             </span>
             <div className="actions">
+                <InboxBell />
                 <Tool
                     icon={Save}
                     label={
