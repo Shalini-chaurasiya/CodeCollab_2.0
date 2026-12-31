@@ -73,7 +73,7 @@ Use Ctrl+P for quick open, Ctrl+Shift+P for commands, Ctrl+Shift+F for case-sens
 
 - Import accepts up to 500 entries and 4 MB of UTF-8 text, with the existing 64 KB file limit. ZIP input and expansion are both capped at 4 MB. Hidden paths, generated folders, binary files and common secret filenames are filtered. Review files for sensitive content before approving. Existing files are never silently overwritten. Workspace ZIP export excludes private local copies.
 - The primary sends room-scoped file notifications. Clients reconcile with MongoDB after changes and reconnects. A deleted remote file with pending edits is retained as a private recovered draft. Tree operations use a single backend primary. Multi-file imports, replacements and tree writes are not database transactions. A failure can leave partial results. Refresh before retrying.
-- Version history keeps the latest 20 prior content snapshots per file. Live edits checkpoint at most once every 30 seconds. REST content writes capture the previous contents. Compare and restore from the file menu. A stale revision prevents replacement.
+- Open **History** in the editor toolbar or **Version history** in a file's menu. See [File history and recovery](#file-history-and-recovery).
 - Room members share the recycle bin. Restore uses the original folder if it still exists, otherwise the workspace root. Resolve naming conflicts first. Trash has no automatic expiry. Operation undo, tab pins and recent files are per workspace session. Use version history for content changes.
 - Run node --test frontend/tests/workspaceArchive.test.js from the project root and node --test tests/*.test.js from backend.
 
@@ -146,6 +146,25 @@ Every Judge0 submission requests 3 CPU seconds, 0.5 seconds extra CPU allowance,
 Run node --test tests/*.test.js in backend and frontend. Backend integration tests use a disposable MongoDB database and controlled HTTP fixtures for provider responses, time limits and failures. They do not prove that a real compiler or deployment enforces isolation.
 
 After configuring a trusted, network-isolated provider, an optional live check can be run from backend with `node --env-file=.env --test scripts/judgeSmoke.mjs`. For Judge0 this sends ten synthetic jobs, including an intentional CPU timeout. Run it only on a provider you are authorized to test and after checking usage costs.
+
+### File history and recovery
+
+Open a synchronized room file and choose **History**. Use **Save Checkpoint** for a named snapshot with an optional description. The timeline shows ten entries per page. Search names, descriptions, checkpoint creators or revisions such as `r12`, and filter by automatic or manual. Preview shows the selected snapshot. Split and Inline compare it against the saved revision loaded with the timeline. To compare two checkpoints, choose **Compare to this** on the target, then select the other version. Refresh to load newer edits.
+
+- History requires both room membership and ownership or membership of the parent project. A room invitation alone does not grant access to past code. Removing project membership blocks future history requests. Viewers with both permissions can browse. Active editors with writing permission can create checkpoints. Only writable hosts and co-hosts can restore. Checkpoint creation and restoration share a 12-request limit per authenticated user per minute. The creator records who requested the checkpoint or restore. Collaborative text is shared work.
+- An automatic baseline preserves the file before its first live edit. The first change in a window schedules capture of the latest saved content, including when typing stops. Unchanged content skips the history write. Regular REST replacements capture prior content. History uses the existing single editor owner and flushes pending captures on graceful drain. A crash before the timer fires can skip a snapshot. Acknowledged live edits are already persisted separately from the timer.
+- A confirmed restore atomically appends the previous content and a restore event, advances the revision, and replaces the Yjs state and epoch. Refresh and review again if a concurrent edit wins. Connected clean clients reload. Old-generation edits are rejected. Download any paused local draft before refreshing, then reapply changes manually. Restore never truncates history. If capacity is exhausted the restore is refused.
+- **Recycle bin** recovers files and folder trees with their retained history. The original parent is preferred, with root as fallback. Rename or move a conflicting entry first. Trash has no automatic expiry. Local-only files and previews have no server history.
+
+| Backend variable | Default | Policy |
+| --- | --- | --- |
+| HISTORY_INTERVAL_SECONDS | 30 | Live autosnapshot window from 1 to 86400 seconds |
+| HISTORY_MAX_VERSIONS | 50 | Total entries per file from 4 to 120 |
+| HISTORY_MAX_BYTES | 3145728 | Unique snapshot content per file from 131072 to 8388608 bytes |
+
+Values below the minimum or invalid integers use defaults. Larger values are capped. Ordinary captures retain the newest entries within both limits, reserving two slots and 64 KiB for restoration. This rolling policy includes named checkpoints. Export important code separately. Restoring does not remove newer versions. Multiple restores near capacity may require increasing limits.
+
+File versions are embedded in the indexed room file document for standalone MongoDB atomicity. The parent supplies the file and room IDs. Each entry includes an ID, timestamp, revision, SHA-256 digest and UTF-8 size. Identical snapshots share one stored payload per file. Existing legacy versions remain readable. The hard ceiling of 8 MiB of snapshot content leaves room under MongoDB's 16 MiB document limit for metadata, a 64 KiB file and the existing bounded Yjs state. The limits apply per file, not per database. The timeline endpoint `GET /api/rooms/:roomId/files/:fileId/versions` accepts `page`, `q` and `type`. POST to the same path with revision, name and optional description for a checkpoint, or POST to `/versions/:versionId/restore` under that file with the reviewed revision.
 
 ### Operations
 

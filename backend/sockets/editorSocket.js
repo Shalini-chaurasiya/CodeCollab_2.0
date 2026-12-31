@@ -1,7 +1,8 @@
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
 import Room from "../models/Room.js";
-import File, { checkpoint } from "../models/File.js";
+import { interval, capture, automatic, readFile } from "../services/versionService.js";
+import File from "../models/File.js";
 import { checkSession } from "../middleware/socketAuthMiddleware.js";
 
 const channel = (id) => "workspace:" + id;
@@ -46,6 +47,22 @@ export default function editorSockets(io) {
         return current.finally(() => {
             if (tasks.get(id) === current) tasks.delete(id);
         });
+    }
+
+    const timers = new Map();
+    function schedule(roomId, fileId) {
+        if (timers.has(fileId)) return;
+        const flush = () => {
+            clearTimeout(timers.get(fileId)?.timer);
+            timers.delete(fileId);
+            return serialize(fileId, () => capture(roomId, fileId));
+        };
+        const timer = setTimeout(
+            () => flush().catch(() => console.warn("History capture failed")),
+            interval(),
+        );
+        timer.unref();
+        timers.set(fileId, { timer, flush });
     }
 
     function register(socket) {
@@ -162,7 +179,7 @@ export default function editorSockets(io) {
                         _id: fileId,
                         roomId,
                         kind: { $ne: "folder" },
-                    }).select("content revision +yState +yEpoch +checkpointAt");
+                    }).select("content revision +yState +yEpoch +historySeq");
                     if (!file || !active()) return fail("MISSING");
                     const doc = new Y.Doc();
                     try {
@@ -211,22 +228,35 @@ export default function editorSockets(io) {
                         if (Buffer.byteLength(content) > maxText || state.length > 2048000)
                             return fail("LIMIT");
                         if (!active()) return fail("DENIED");
-                        const snapshot =
-                            !file.checkpointAt || Date.now() - file.checkpointAt.getTime() >= 30000;
+                        let baseline;
+                        if (file.historySeq == null) {
+                            const prior = await readFile(roomId, fileId);
+                            if (prior && prior.revision === file.revision)
+                                baseline = automatic(prior);
+                        }
                         const result = await File.updateOne(
-                            { ...filter, yEpoch: epoch },
                             {
-                                ...(snapshot ? { $push: checkpoint(file) } : {}),
+                                ...filter,
+                                yEpoch: epoch,
+                                ...(file.historySeq == null
+                                    ? { historySeq: { $exists: false } }
+                                    : {}),
+                            },
+                            {
                                 $set: {
                                     content,
                                     yState: state,
                                     updatedBy: user,
-                                    ...(snapshot ? { checkpointAt: new Date() } : {}),
+                                    ...(baseline ? { versions: baseline } : {}),
                                 },
-                                $inc: { revision: 1 },
+                                $inc: {
+                                    revision: 1,
+                                    ...(file.historySeq == null ? { historySeq: 1 } : {}),
+                                },
                             },
                         );
                         if (!result.matchedCount) return fail("CONFLICT");
+                        schedule(roomId, fileId);
                         const revision = file.revision + 1;
                         peers({ roomId, fileId, epoch }, "editor:update", {
                             roomId,
@@ -260,5 +290,12 @@ export default function editorSockets(io) {
             fileId: String(fileId),
         });
     }
-    return { register, invalidate, drain: () => Promise.allSettled([...tasks.values()]) };
+    return {
+        register,
+        invalidate,
+        drain: async () => {
+            await Promise.allSettled([...tasks.values()]);
+            await Promise.allSettled([...timers.values()].map((item) => item.flush()));
+        },
+    };
 }

@@ -1,4 +1,5 @@
 import {
+    History,
     Presentation,
     ArrowLeft,
     Code2,
@@ -62,6 +63,7 @@ export default function WorkspaceNavbar({
                 >
                     <span>{fs.active?.local ? "Download" : "Save"}</span>
                 </Tool>
+                {!fs.preview && fs.active && !fs.active.local && <Tool icon={History} label="Version history" onClick={()=>modal("Version history",fs.active)}><span>History</span></Tool>}
                 {!fs.preview&&<Tool icon={Presentation} label="Board" onClick={()=>modal("Board")}><span>Board</span></Tool>}
                 <Tool icon={Play} disabled={runDisabled||fs.locked||fs.preview} label="Run code" onClick={run}>
                     <span>Run</span>
