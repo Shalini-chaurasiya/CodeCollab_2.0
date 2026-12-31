@@ -49,6 +49,7 @@ export function Palette({ children }) {
                     Object.assign(bar.style, {
                         position: "absolute",
                         left: x + "px",
+                        transform: "none",
                         top: y + "px",
                         zIndex: 4,
                     });

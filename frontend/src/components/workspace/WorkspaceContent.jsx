@@ -695,7 +695,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                 )}
                 {title && title !== "Invite" && (
                     <Dialog key={title} title={title} close={dismiss}>
-                        {title==="Board" && <Board studio={studio} editor={editor} members={presence?.members||[]} />}
+                        {title==="Board" && <Board close={dismiss} studio={studio} editor={editor} members={presence?.members||[]} />}
                         {title === "Settings" && (
                             <Settings
                                 settings={settings}

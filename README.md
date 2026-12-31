@@ -81,6 +81,10 @@ Use Ctrl+P for quick open, Ctrl+Shift+P for commands, Ctrl+Shift+F for case-sens
 
 ### Editing and presenting
 
+Drawing tools sit on the left on desktop. On small screens, scroll the horizontal tool rows to reach more controls. Portrait phones start at 175% zoom. Use Pan to move around, or choose Fit to see the full page. Live opens beside the page on desktop and below it on phones. Files contains PDF, code, export and clear actions.
+
+Choose Present to hide the editing controls and fit the current page on screen. Use the arrow keys or page picker to navigate. Exit presentation or press Escape to return to editing. Present changes your own view. To direct followers to a page, use Class and Present page.
+
 - Choose Move (M), click a mark, then click its destination. The point you picked up lands at the second click. Press Escape or Cancel move to leave it in place. Background slides and eraser marks stay fixed.
 - Press V to select. Shift-click more objects to move them together. Drag the circular handle to rotate the main selection or its corner to resize. Snap uses a 32-pixel grid. Front and Back change drawing order. Lock protects an object from direct edits. A manager clearing the page still clears locked items.
 - Use Ctrl/Cmd+C, V and D for internal board copy, paste and duplicate. Delete removes selected unlocked marks. P chooses the pen, E the eraser, T keyboard typing. Ctrl/Cmd+Z and Y undo and redo supported edits. Group actions save individual changes and can be partially applied. Deletion has no undo. Ctrl+wheel zooms and Space+drag pans when zoomed.

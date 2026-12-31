@@ -3,6 +3,11 @@ import {
     Ruler,
     Compass,
     DraftingCompass,
+    Presentation,
+    FolderOpen,
+    MonitorPlay,
+    X,
+    Hand,
     MousePointer2,
     Move,
     Keyboard,
@@ -160,7 +165,7 @@ function render(canvas, items, current, paper, img) {
     ctx.globalCompositeOperation = "destination-over";
     if (img) ctx.drawImage(img, 0, 0, 1200, 720);
     else if (paper === "Grid" || paper === "Ruled") {
-        ctx.strokeStyle = "#ffffff20";
+        ctx.strokeStyle = "#c7d2ff12";
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let n = 32; n < 1200; n += 32) {
@@ -198,11 +203,23 @@ function Action({ title, icon: Icon, ...props }) {
     return (
         <button type="button" aria-label={title} title={title} {...props}>
             <Icon size={17} />
+            {(title === "Export PNG" || title === "Clear page") && title}
         </button>
     );
 }
-export default function Board({ studio, editor, members }) {
+export default function Board({ studio, editor, members, close }) {
     const [localPage, setPage] = useState(1);
+    const [presenting, setPresenting] = useState(false);
+    const [liveOpen, setLiveOpen] = useState(false);
+    const [zoom, setZoom] = useState(() =>
+        window.matchMedia("(max-width: 600px) and (orientation: portrait)").matches ? 1.75 : 1,
+    );
+    useEffect(() => {
+        const phone = window.matchMedia("(max-width: 600px) and (orientation: portrait)");
+        const adapt = () => setZoom(phone.matches ? 1.75 : 1);
+        phone.addEventListener("change", adapt);
+        return () => phone.removeEventListener("change", adapt);
+    }, []);
     const [follow, setFollow] = useState(false);
     const page = follow ? studio.info.lessonPage || 1 : localPage;
     const clipboard = useRef([]);
@@ -220,7 +237,19 @@ export default function Board({ studio, editor, members }) {
     return (
         <Sheet
             key={page}
-            {...{ clipboard, peers, target, track }}
+            {...{
+                clipboard,
+                peers,
+                target,
+                track,
+                close,
+                presenting,
+                setPresenting,
+                liveOpen,
+                setLiveOpen,
+                zoom,
+                setZoom,
+            }}
             editor={editor}
             members={members}
             follow={follow}
@@ -233,6 +262,13 @@ export default function Board({ studio, editor, members }) {
     );
 }
 function Sheet({
+    close,
+    presenting,
+    setPresenting,
+    liveOpen,
+    setLiveOpen,
+    zoom,
+    setZoom,
     clipboard,
     peers,
     target,
@@ -261,7 +297,8 @@ function Sheet({
     const [items, list] = useState([]),
         [label, write] = useState(""),
         [redo, remember] = useState([]);
-    const [zoom, setZoom] = useState(1);
+    const [panning, setPanning] = useState(false);
+    const resources = useRef(null);
     const [pending, queue] = useState([]);
     const [busy, wait] = useState(false);
     const [error, report] = useState(""),
@@ -348,6 +385,7 @@ function Sheet({
         : [];
     const visiblePeers = peers.filter((p) => p.page === page);
     function changeTool(value) {
+        setPanning(false);
         cancelPlacement();
         multi([]);
         choose(value);
@@ -414,6 +452,29 @@ function Sheet({
     useEffect(() => {
         const el = root.current;
         function key(e) {
+            if (e.key === "Escape" && draft && !e.isComposing) {
+                e.preventDefault();
+                if (!busy) {
+                    edit(null);
+                    report("");
+                }
+                return;
+            }
+            if (e.key === "Escape" && presenting) {
+                e.preventDefault();
+                setPresenting(false);
+                return;
+            }
+            if (e.key === "Escape" && resources.current?.open) {
+                e.preventDefault();
+                resources.current.open = false;
+                return;
+            }
+            if (presenting && ["ArrowRight", "ArrowLeft"].includes(e.key) && !blocked) {
+                e.preventDefault();
+                go(Math.min(pageCount, Math.max(1, page + (e.key === "ArrowRight" ? 1 : -1))));
+                return;
+            }
             if (e.target.closest("textarea,input,select,[contenteditable=true]") || draft) return;
             const k = e.key.toLowerCase(),
                 mod = e.ctrlKey || e.metaKey;
@@ -423,6 +484,7 @@ function Sheet({
                 cancelPlacement();
                 return;
             }
+            if (presenting) return;
             if (e.code === "Space") {
                 space.current = true;
                 e.preventDefault();
@@ -825,7 +887,181 @@ function Sheet({
     }
     const blocked = busy || pending.length > 0 || !!draft || !!carry;
     return (
-        <div className="lecture" ref={root}>
+        <div
+            className={
+                "lecture" +
+                (presenting ? " presenting" : "") +
+                (liveOpen ? " with-live" : "") +
+                (panning ? " panning" : "")
+            }
+            ref={root}
+            onPointerDownCapture={(e) => {
+                if (resources.current && !resources.current.contains(e.target))
+                    resources.current.open = false;
+            }}
+        >
+            <div className="board-bar board-head">
+                <div className="board-brand">
+                    <Presentation size={19} /> <strong>Board</strong>
+                </div>
+                <div className="board-history">
+                    <Action
+                        icon={Undo2}
+                        title="Undo"
+                        disabled={!info.canWrite || (!mine && !history.length) || blocked}
+                        onClick={() =>
+                            history.length
+                                ? update(history.at(-1).row, history.at(-1).data, "undo")
+                                : remove(false)
+                        }
+                    />
+                    <Action
+                        icon={Redo2}
+                        title="Redo"
+                        disabled={!info.canWrite || (!redo.length && !future.length) || blocked}
+                        onClick={() =>
+                            future.length
+                                ? update(future.at(-1).row, future.at(-1).data, "redo")
+                                : add(redo.at(-1), true)
+                        }
+                    />
+                </div>
+                <div className="board-presence">
+                    {visiblePeers.some((p) => p.ink) && (
+                        <span>{visiblePeers.find((p) => p.ink).name} is writing…</span>
+                    )}
+                </div>
+                {draft && (
+                    <>
+                        <button
+                            aria-label="Save text"
+                            disabled={busy || !info.canWrite}
+                            onClick={commit}
+                        >
+                            Save text
+                        </button>
+                        <button
+                            disabled={busy}
+                            onClick={() => {
+                                edit(null);
+                                report("");
+                            }}
+                        >
+                            Cancel
+                        </button>
+                    </>
+                )}
+                <div className="board-access">
+                    {!draft && (
+                        <Teaching {...{ studio, members, page, follow, setFollow, report }} />
+                    )}
+                </div>
+                <Extras
+                    {...{
+                        studio,
+                        show: liveOpen,
+                        set: setLiveOpen,
+                        page,
+                        go,
+                        report,
+                        peers,
+                        target,
+                        follow: (id) => {
+                            setFollow(false);
+                            track(id);
+                        },
+                        overlay,
+                        cover,
+                        render,
+                        paper,
+                        blocked,
+                    }}
+                />
+                <details
+                    ref={resources}
+                    className="board-resources"
+                    onClick={(e) => {
+                        if (e.target.closest("button")) resources.current.open = false;
+                    }}
+                >
+                    <summary title="Files and exports">
+                        <FolderOpen size={16} />
+                        <span>Files</span>
+                    </summary>
+                    <div className="resource-menu">
+                        <Material
+                            {...{
+                                call,
+                                page,
+                                editor,
+                                manager: info.manager,
+                                report,
+                                render,
+                                paper,
+                                img,
+                                blocked,
+                                wait,
+                            }}
+                        />
+                        <Action
+                            icon={Download}
+                            title="Export PNG"
+                            onClick={() => {
+                                const a = document.createElement("a");
+                                a.download = "lecture-" + page + ".png";
+                                a.href = canvas.current.toDataURL();
+                                a.click();
+                            }}
+                        />{" "}
+                        {info.manager && (
+                            <Action
+                                icon={Trash2}
+                                title="Clear page"
+                                disabled={blocked}
+                                onClick={() => remove(true)}
+                            />
+                        )}
+                    </div>
+                </details>
+                <button
+                    className="present-toggle"
+                    disabled={blocked}
+                    aria-label="Presentation mode"
+                    title="Presentation mode"
+                    onClick={() => {
+                        setLiveOpen(false);
+                        setPanning(false);
+                        setPresenting(true);
+                    }}
+                >
+                    <MonitorPlay size={16} />
+                    <span>Present</span>
+                </button>
+                <div className="screen-toggle">
+                    {document.fullscreenEnabled && (
+                        <Action
+                            icon={Maximize}
+                            title="Toggle fullscreen"
+                            onClick={async () => {
+                                try {
+                                    if (document.fullscreenElement) await document.exitFullscreen();
+                                    else
+                                        await canvas.current.closest("section").requestFullscreen();
+                                } catch {
+                                    report("Fullscreen unavailable in this browser.");
+                                }
+                            }}
+                        />
+                    )}
+                </div>
+                <Action title="Close" icon={X} onClick={close} />
+            </div>
+
+            {presenting && (
+                <button className="end-presentation" onClick={() => setPresenting(false)}>
+                    Exit presentation
+                </button>
+            )}
             <Palette>
                 {tools.map(([value, title, icon]) => (
                     <Action
@@ -839,6 +1075,15 @@ function Sheet({
                         }}
                     />
                 ))}
+            </Palette>
+            <div className="board-bar board-options">
+                <span className="board-status">
+                    {!info.canWrite
+                        ? "View only"
+                        : pending.length
+                          ? "Saving…"
+                          : tools.find((t) => t[0] === type)[1]}
+                </span>
                 {type === "select" && !draft && (
                     <>
                         <button aria-pressed={snap} onClick={() => grid(!snap)}>
@@ -1038,22 +1283,7 @@ function Sheet({
                             : "Click the board to type"}
                     </span>
                 )}
-                {draft && (
-                    <>
-                        <button disabled={busy || !info.canWrite} onClick={commit}>
-                            Save text
-                        </button>
-                        <button
-                            disabled={busy}
-                            onClick={() => {
-                                edit(null);
-                                report("");
-                            }}
-                        >
-                            Cancel
-                        </button>
-                    </>
-                )}
+
                 {textTool && (
                     <input
                         type="text"
@@ -1064,11 +1294,11 @@ function Sheet({
                         onChange={(e) => write(e.target.value)}
                     />
                 )}
-            </Palette>
+            </div>
             <div
                 className="board-view"
                 onPointerDownCapture={(e) => {
-                    if (!space.current) return;
+                    if (presenting || (!space.current && !panning)) return;
                     e.stopPropagation();
                     e.currentTarget.setPointerCapture(e.pointerId);
                     pan.current = [
@@ -1093,7 +1323,7 @@ function Sheet({
                     pan.current = null;
                 }}
             >
-                <div className="sheet" style={{ "--zoom": zoom }}>
+                <div className="sheet" style={{ "--zoom": presenting ? 1 : zoom }}>
                     <canvas
                         width={1200}
                         height={720}
@@ -1112,7 +1342,13 @@ function Sheet({
                         }}
                         ref={canvas}
                         onPointerDown={(e) => {
-                            if (e.button !== 0 || stroke.current || busy) return;
+                            if (
+                                e.button !== 0 ||
+                                stroke.current ||
+                                busy ||
+                                (presenting && type !== "laser")
+                            )
+                                return;
                             if (type === "laser") {
                                 pointer(e);
                                 return;
@@ -1148,6 +1384,7 @@ function Sheet({
                                     return;
                                 }
                                 if (follow) setFollow(false);
+                                e.preventDefault();
                                 edit({ anchor: point(e), value: "" });
                                 report("");
                                 return;
@@ -1379,147 +1616,68 @@ function Sheet({
                 </div>
             </div>
             {error && <p role="alert">{error}</p>}
-            <div className="board-bar">
-                <Action
-                    title="Previous page"
-                    icon={ChevronLeft}
-                    disabled={page === 1 || blocked}
-                    onClick={() => go(page - 1)}
-                />
-                <select
-                    aria-label="Go to page"
-                    value={page}
-                    disabled={blocked}
-                    onChange={(e) => go(Number(e.target.value))}
-                >
-                    {Array.from({ length: pageCount }, (_, i) => (
-                        <option key={i} value={i + 1}>
-                            Page {i + 1} / {pageCount}
-                        </option>
-                    ))}
-                </select>
-                <Action
-                    title="Next page"
-                    icon={ChevronRight}
-                    disabled={page >= pageCount || blocked}
-                    onClick={() => go(page + 1)}
-                />
-                <select
-                    aria-label="Paper"
-                    value={paper}
-                    onChange={(e) => background(e.target.value)}
-                >
-                    {["Grid", "Ruled", "Dark", "Chalkboard", "White"].map((p) => (
-                        <option key={p}>{p}</option>
-                    ))}
-                </select>
-                <select
-                    aria-label="Zoom"
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                >
-                    {[1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3].map((z) => (
-                        <option key={z} value={z}>
-                            {z === 1 ? "Fit" : z * 100 + "%"}
-                        </option>
-                    ))}
-                </select>
-                <Action
-                    icon={Undo2}
-                    title="Undo"
-                    disabled={!info.canWrite || (!mine && !history.length) || blocked}
-                    onClick={() =>
-                        history.length
-                            ? update(history.at(-1).row, history.at(-1).data, "undo")
-                            : remove(false)
-                    }
-                />
-                <Action
-                    icon={Redo2}
-                    title="Redo"
-                    disabled={!info.canWrite || (!redo.length && !future.length) || blocked}
-                    onClick={() =>
-                        future.length
-                            ? update(future.at(-1).row, future.at(-1).data, "redo")
-                            : add(redo.at(-1), true)
-                    }
-                />
-                {info.manager && (
+            <div className="board-bar board-navigation">
+                <div className="board-pages">
                     <Action
-                        icon={Trash2}
-                        title="Clear page"
-                        disabled={blocked}
-                        onClick={() => remove(true)}
+                        title="Previous page"
+                        icon={ChevronLeft}
+                        disabled={page === 1 || blocked}
+                        onClick={() => go(page - 1)}
                     />
-                )}
-                <Extras
-                    {...{
-                        studio,
-                        page,
-                        go,
-                        report,
-                        peers,
-                        target,
-                        follow: (id) => {
-                            setFollow(false);
-                            track(id);
-                        },
-                        overlay,
-                        cover,
-                        render,
-                        paper,
-                        blocked,
-                    }}
-                />
-                {visiblePeers.some((p) => p.ink) && (
-                    <span>{visiblePeers.find((p) => p.ink).name} is writing…</span>
-                )}
-                {!draft && <Teaching {...{ studio, members, page, follow, setFollow, report }} />}
-                <Material
-                    {...{
-                        call,
-                        page,
-                        editor,
-                        manager: info.manager,
-                        report,
-                        render,
-                        paper,
-                        img,
-                        blocked,
-                        wait,
-                    }}
-                />
-                <span className="board-status">
-                    {!info.canWrite
-                        ? "View only"
-                        : pending.length
-                          ? "Saving…"
-                          : tools.find((t) => t[0] === type)[1]}
-                </span>
-                <Action
-                    icon={Download}
-                    title="Export PNG"
-                    onClick={() => {
-                        const a = document.createElement("a");
-                        a.download = "lecture-" + page + ".png";
-                        a.href = canvas.current.toDataURL();
-                        a.click();
-                    }}
-                />
-                {document.fullscreenEnabled && (
+                    <select
+                        aria-label="Go to page"
+                        value={page}
+                        disabled={blocked}
+                        onChange={(e) => go(Number(e.target.value))}
+                    >
+                        {Array.from({ length: pageCount }, (_, i) => (
+                            <option key={i} value={i + 1}>
+                                Page {i + 1} / {pageCount}
+                            </option>
+                        ))}
+                    </select>
                     <Action
-                        icon={Maximize}
-                        title="Toggle fullscreen"
-                        onClick={async () => {
-                            try {
-                                if (document.fullscreenElement) await document.exitFullscreen();
-                                else await canvas.current.closest("section").requestFullscreen();
-                            } catch {
-                                report("Fullscreen unavailable in this browser.");
-                            }
+                        title="Next page"
+                        icon={ChevronRight}
+                        disabled={page >= pageCount || blocked}
+                        onClick={() => go(page + 1)}
+                    />
+                </div>
+                <div className="board-zoom">
+                    <Action
+                        title="Pan"
+                        icon={Hand}
+                        aria-pressed={panning}
+                        onClick={() => {
+                            if (zoom === 1 && !panning) setZoom(1.5);
+                            setPanning(!panning);
                         }}
                     />
-                )}
+                    <select
+                        aria-label="Zoom"
+                        value={zoom}
+                        onChange={(e) => {
+                            const z = Number(e.target.value);
+                            setZoom(z);
+                            if (z === 1) setPanning(false);
+                        }}
+                    >
+                        {[1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3].map((z) => (
+                            <option key={z} value={z}>
+                                {z === 1 ? "Fit" : z * 100 + "%"}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label="Paper"
+                        value={paper}
+                        onChange={(e) => background(e.target.value)}
+                    >
+                        {["Grid", "Ruled", "Dark", "Chalkboard", "White"].map((p) => (
+                            <option key={p}>{p}</option>
+                        ))}
+                    </select>
+                </div>
             </div>
         </div>
     );

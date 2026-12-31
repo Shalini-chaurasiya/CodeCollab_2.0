@@ -323,6 +323,8 @@ function Pages({ studio, page, go, report, render, paper }) {
     );
 }
 export function Extras({
+    show,
+    set,
     studio,
     page,
     go,
@@ -337,8 +339,7 @@ export function Extras({
     blocked,
 }) {
     const file = useRef(null);
-    const [show, set] = useState(false),
-        [pages, thumbs] = useState(false);
+    const [pages, thumbs] = useState(false);
     const { info, call } = studio;
     useEffect(() => {
         if (!info.manager || blocked) return;
@@ -390,57 +391,84 @@ export function Extras({
     return (
         <>
             <input type="file" hidden ref={file} accept="image/jpeg,image/png,image/webp" />
-            <button disabled={blocked} aria-expanded={show} onClick={() => set(!show)}>
+            <button className="live-trigger" aria-expanded={show} onClick={() => set(!show)}>
                 Live · {peers.length + 1}
             </button>
-            {show && !blocked && (
+            {show && (
                 <aside className="board-extra">
-                    <button onClick={() => set(false)}>Close panel</button>
-                    {info.canWrite && (
-                        <button
-                            onClick={() =>
-                                call("/invite-board", {})
-                                    .then(() => report("Invitation sent"))
-                                    .catch((e) => report(e.message))
-                            }
-                        >
-                            Invite room
+                    <div className="live-heading">
+                        <strong>Classroom</strong>
+                        <button aria-label="Close classroom" onClick={() => set(false)}>
+                            Close
                         </button>
-                    )}
-                    <select
-                        aria-label="Follow collaborator"
-                        value={target}
-                        onChange={(e) => follow(e.target.value)}
-                    >
-                        <option value="">Independent</option>
+                    </div>
+                    <section>
+                        <h3>Participants · {peers.length + 1}</h3>
+                        {info.canWrite && (
+                            <button
+                                onClick={() =>
+                                    call("/invite-board", {})
+                                        .then(() => report("Invitation sent"))
+                                        .catch((e) => report(e.message))
+                                }
+                            >
+                                Invite room
+                            </button>
+                        )}
+                        <select
+                            disabled={blocked}
+                            aria-label="Follow collaborator"
+                            value={target}
+                            onChange={(e) => follow(e.target.value)}
+                        >
+                            <option value="">Independent</option>
+                            {peers.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                    {p.name} · p{p.page}
+                                </option>
+                            ))}
+                        </select>
                         {peers.map((p) => (
-                            <option key={p.id} value={p.id}>
-                                {p.name} · p{p.page}
-                            </option>
+                            <span key={p.id}>
+                                {p.name} · {p.ink ? "writing" : "page " + p.page}
+                            </span>
                         ))}
-                    </select>
-                    {peers.map((p) => (
-                        <span key={p.id}>
-                            {p.name} · {p.ink ? "writing" : "page " + p.page}
-                        </span>
-                    ))}
-                    {info.manager && (
-                        <button onClick={() => file.current.click()}>Upload image</button>
-                    )}
-                    <button onClick={() => thumbs(!pages)}>Page thumbnails</button>
-                    {pages && <Pages {...{ studio, page, go, report, render, paper }} />}
-                    <strong>Presentation on this screen</strong>
-                    {["Spotlight", "Curtain"].map((name) => (
+                    </section>
+                    <section>
+                        <h3>Materials</h3>
+                        {info.manager && (
+                            <button disabled={blocked} onClick={() => file.current.click()}>
+                                Upload image
+                            </button>
+                        )}
                         <button
-                            key={name}
-                            aria-pressed={overlay === name}
-                            onClick={() => cover(overlay === name ? "" : name)}
+                            disabled={blocked}
+                            aria-expanded={pages}
+                            onClick={() => thumbs(!pages)}
                         >
-                            {name}
+                            Page thumbnails
                         </button>
-                    ))}
-                    <Clock />
-                    <Poll studio={studio} report={report} />
+                        {pages && !blocked && (
+                            <Pages {...{ studio, page, go, report, render, paper }} />
+                        )}
+                    </section>
+                    <section>
+                        <h3>On this screen</h3>
+                        {["Spotlight", "Curtain"].map((name) => (
+                            <button
+                                key={name}
+                                aria-pressed={overlay === name}
+                                onClick={() => cover(overlay === name ? "" : name)}
+                            >
+                                {name}
+                            </button>
+                        ))}
+                        <Clock />
+                    </section>
+                    <section>
+                        <h3>Polls &amp; quizzes</h3>
+                        <Poll studio={studio} report={report} />
+                    </section>
                 </aside>
             )}
         </>
