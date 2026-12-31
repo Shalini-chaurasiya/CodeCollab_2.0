@@ -122,7 +122,7 @@
 }
 .cc-ide .lecture .class-menu {
     position: absolute;
-    bottom: 58px;
+    top: 50px;
     right: 12px;
     z-index: 6;
     background: #1b223c;
@@ -146,28 +146,6 @@
     background: #070914;
     container-type: size;
     display: flex;
-}
-.cc-ide .board-extra {
-    position: absolute;
-    right: 12px;
-    bottom: 86px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    max-height: 68vh;
-    width: min(330px, 90vw);
-    overflow: auto;
-    background: #151c33;
-    border: 1px solid #7767a9;
-    padding: 12px;
-    border-radius: 12px;
-    z-index: 7;
-}
-.cc-ide .board-extra > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    align-items: center;
 }
 .ink-live,
 .spotlight,
@@ -292,13 +270,497 @@
     color: #ffbac2;
     text-align: center;
 }
-@media (max-width: 700px) {
-    .cc-ide .board-bar {
+
+.cc-ide dialog[aria-label="Board"] > section > .strip {
+    display: none;
+}
+.cc-ide .lecture {
+    --head: 52px;
+    --foot: 48px;
+    --tools: 48px;
+    --rail: 66px;
+    --aside: 0px;
+    --dock: 0px;
+    --edge: #ffffff16;
+    --chrome: #111626;
+    background: #090d1a;
+    font-size: 13px;
+    isolation: isolate;
+}
+.cc-ide .lecture.with-live {
+    --aside: 286px;
+}
+.cc-ide .board-bar {
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+}
+.cc-ide .board-bar > * {
+    flex: none;
+}
+.cc-ide .board-bar :is(button, select) {
+    font-size: 12px;
+}
+.cc-ide .board-head,
+.cc-ide .board-navigation,
+.cc-ide .board-options {
+    background: var(--chrome);
+    border-bottom: 1px solid var(--edge);
+    padding: 0 14px;
+    height: var(--head);
+    gap: 8px;
+}
+.cc-ide .board-head :is(button, select),
+.cc-ide .board-resources summary {
+    min-height: 32px;
+    padding: 6px 9px;
+}
+.cc-ide
+    .board-head
+    :is(.board-history, .board-access, .board-brand, .present-toggle, .screen-toggle),
+.cc-ide .board-resources summary,
+.cc-ide .board-pages,
+.cc-ide .board-zoom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.cc-ide .board-brand {
+    font-size: 15px;
+    letter-spacing: -0.3px;
+    padding-right: 14px;
+    border-right: 1px solid var(--edge);
+    color: #f2f3ff;
+}
+.cc-ide .board-brand svg {
+    color: #bb9cff;
+}
+.cc-ide .board-head .board-history button,
+.cc-ide .board-head > button[aria-label="Close"],
+.cc-ide .screen-toggle button {
+    background: transparent;
+    border-color: transparent;
+}
+.cc-ide .board-presence {
+    margin-right: auto;
+    max-width: 18vw;
+    color: #bda8ff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 1 auto;
+}
+.cc-ide .board-head .live-trigger {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.cc-ide .live-trigger:before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #46ddb2;
+}
+.cc-ide .board-head .present-toggle,
+.cc-ide .board-head button[aria-label="Save text"] {
+    background: #6843bd;
+    color: white;
+}
+.cc-ide .board-resources summary {
+    cursor: pointer;
+    list-style: none;
+    border: 1px solid var(--edge);
+    font-size: 12px;
+    background: #20263c;
+    border-radius: 7px;
+}
+.cc-ide .resource-menu {
+    position: absolute;
+    top: 48px;
+    right: 14px;
+    z-index: 10;
+    display: grid;
+    gap: 5px;
+    padding: 8px;
+    background: #191e34;
+    border: 1px solid var(--edge);
+    box-shadow: 0 10px 35px #05081388;
+    border-radius: 12px;
+    max-height: 70%;
+    overflow: auto;
+}
+.cc-ide .resource-menu button {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 148px;
+}
+.cc-ide .resource-menu [aria-label="Clear page"] {
+    color: #ffa6ad;
+}
+.cc-ide .board-options,
+.cc-ide .board-navigation {
+    margin-right: var(--aside);
+    height: var(--tools);
+    justify-content: safe center;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #494064 transparent;
+    gap: 6px;
+}
+.cc-ide .board-options {
+    background: #141a2c;
+}
+.cc-ide .board-options .type-controls {
+    flex-wrap: nowrap;
+}
+.cc-ide .board-options .board-status {
+    font-weight: 600;
+    padding-right: 12px;
+    border-right: 1px solid var(--edge);
+}
+.cc-ide .board-options .divider {
+    width: 1px;
+    height: 22px;
+    background: var(--edge);
+    margin: 0 7px;
+}
+.cc-ide .board-options span {
+    font-size: 12px;
+}
+.cc-ide .board-options select[aria-label="Math symbols"] {
+    width: 72px;
+}
+.cc-ide .board-options input[aria-label="Board text"] {
+    order: -1;
+}
+.cc-ide .lecture .palette {
+    position: absolute;
+    left: 10px;
+    top: calc((100% + var(--head) + var(--tools) - var(--foot)) / 2);
+    transform: translateY(-50%);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: safe center;
+    padding: 6px;
+    width: 48px;
+    max-height: calc(100% - var(--head) - var(--tools) - var(--foot) - 12px);
+    overflow: auto;
+    scrollbar-width: none;
+    border: 1px solid #ffffff20;
+    border-radius: 14px;
+    background: #181e32;
+    box-shadow: 0 6px 24px #03061057;
+}
+.cc-ide .palette button {
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+    background: none;
+    border-color: transparent;
+    padding: 0;
+    color: #d1d8eb;
+}
+.cc-ide .palette .grip {
+    height: 21px;
+    color: #8e98b5;
+}
+.cc-ide .palette .grip svg {
+    transform: rotate(90deg);
+}
+.cc-ide .palette button[aria-pressed="true"] {
+    background: #7651cd;
+    border-color: #bb9bff;
+    color: white;
+}
+.cc-ide .board-view {
+    margin: 0 var(--aside) var(--dock) var(--rail);
+    background: #090d1a;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.cc-ide .sheet {
+    box-shadow: 0 0 0 1px #ffffff10;
+}
+.cc-ide .panning .sheet canvas {
+    cursor: grab !important;
+}
+.cc-ide .board-navigation {
+    border-top: 1px solid var(--edge);
+    height: var(--foot);
+    gap: 16px;
+}
+.cc-ide .board-pages select {
+    background: transparent;
+    font-weight: 600;
+}
+.cc-ide .board-zoom {
+    padding-left: 14px;
+    border-left: 1px solid var(--edge);
+}
+.cc-ide .lecture > .board-head .board-extra {
+    position: absolute;
+    right: 0;
+    top: var(--head);
+    bottom: 0;
+    z-index: 5;
+    width: var(--aside);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: start;
+    background: #13192b;
+    border-left: 1px solid var(--edge);
+    overflow: auto;
+    scrollbar-width: thin;
+    white-space: normal;
+    padding: 0 15px 16px;
+    gap: 0;
+}
+.cc-ide .live-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #13192b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    font-size: 15px;
+}
+.cc-ide .board-extra section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    border-top: 1px solid var(--edge);
+    padding: 14px 0;
+}
+.cc-ide .board-extra h3 {
+    width: 100%;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #b9a0ff;
+    margin: 0 0 4px;
+}
+.cc-ide .board-extra section > span,
+.cc-ide .board-extra section > div {
+    width: 100%;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.cc-ide .board-extra section strong {
+    width: 100%;
+}
+.cc-ide .board-extra section :is(button, select) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    flex: auto;
+}
+.cc-ide .board-extra .poll-panel form {
+    white-space: normal;
+}
+.cc-ide .lecture > p[role="alert"] {
+    position: absolute;
+    bottom: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    background: #261c32;
+    padding: 8px 14px;
+    border-radius: 10px;
+}
+@media (max-height: 760px) and (min-width: 761px) {
+    .cc-ide .lecture .palette {
+        width: 86px;
+        display: grid;
+        grid-template-columns: repeat(2, 34px);
+        gap: 3px;
+        left: 5px;
+    }
+    .cc-ide .lecture {
+        --rail: 98px;
+    }
+}
+@media (max-width: 760px) {
+    .cc-ide dialog[aria-label="Board"] {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+    }
+    .cc-ide .lecture {
+        --rail: 0px;
+        --head: 48px;
+        --tools: 46px;
+        --foot: 48px;
+    }
+    .cc-ide .lecture.with-live {
+        --aside: 0px;
+        --dock: min(36dvh, 320px);
+    }
+    .cc-ide .lecture .palette {
+        position: static;
+        transform: none;
+        flex-direction: row;
+        width: 100%;
+        height: 46px;
+        max-height: none;
         justify-content: start;
-        flex-wrap: nowrap;
+        border-radius: 0;
         overflow: auto;
+        box-shadow: none;
     }
-    .cc-ide .board-bar > * {
-        flex: none;
+    .cc-ide .lecture .palette .grip,
+    .cc-ide .board-brand,
+    .cc-ide .board-head .board-brand,
+    .cc-ide .board-resources summary span,
+    .cc-ide .present-toggle span,
+    .cc-ide .board-presence,
+    .cc-ide .board-options .board-status,
+    .cc-ide .board-head .screen-toggle {
+        display: none;
     }
+    .cc-ide .board-head,
+    .cc-ide .board-navigation,
+    .cc-ide .board-options {
+        padding: 0 5px;
+        gap: 4px;
+    }
+    .cc-ide .board-head {
+        justify-content: space-between;
+    }
+    .cc-ide .board-head :is(button, select),
+    .cc-ide .board-resources summary {
+        padding: 5px;
+        min-height: 34px;
+    }
+    .cc-ide .board-head .board-history,
+    .cc-ide .board-access,
+    .cc-ide .board-zoom,
+    .cc-ide .board-pages {
+        gap: 3px;
+    }
+    .cc-ide .board-access {
+        max-width: 28vw;
+        overflow: auto;
+        scrollbar-width: none;
+    }
+    .cc-ide .board-head:has([aria-label="Save text"]) .board-history {
+        display: none;
+    }
+    .cc-ide .board-zoom {
+        padding-left: 3px;
+    }
+    .cc-ide .board-navigation :is(select, button) {
+        padding: 4px;
+    }
+    .cc-ide .lecture > .board-head .board-extra {
+        width: 100%;
+        height: var(--dock);
+        top: auto;
+        bottom: var(--foot);
+        border-top: 1px solid var(--edge);
+    }
+    .cc-ide .board-options {
+        justify-content: start;
+        scrollbar-width: none;
+    }
+    .cc-ide .board-options input[aria-label="Board text"] {
+        width: 140px;
+    }
+}
+.cc-ide .lecture.presenting {
+    --rail: 0px;
+    --aside: 0px;
+    --dock: 0px;
+}
+.cc-ide .lecture.presenting :is(.palette, .board-options, .board-head, .board-zoom) {
+    display: none;
+}
+.cc-ide .lecture.presenting .board-navigation {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    border-radius: 12px;
+    height: 40px;
+    z-index: 10;
+    opacity: 0.7;
+}
+.cc-ide .lecture.presenting .board-navigation:hover {
+    opacity: 1;
+}
+
+.cc-ide .lecture .board-head button:is(.live-trigger, .present-toggle) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+}
+.cc-ide .lecture .board-head button.present-toggle {
+    background: #6d4bc0;
+}
+.cc-ide .lecture .board-head button.live-trigger[aria-expanded="true"] {
+    background: #392f5b;
+    border-color: #9179dd;
+}
+.cc-ide .lecture .board-head .resource-menu button {
+    display: flex;
+}
+.cc-ide .lecture .board-access .class-menu {
+    right: min(250px, 10vw);
+    top: var(--head);
+    max-height: 70%;
+    white-space: normal;
+}
+.cc-ide .lecture.presenting .sheet canvas {
+    cursor: default !important;
+}
+@media (max-width: 760px) {
+    .cc-ide
+        .lecture
+        .board-head:has([aria-label="Save text"])
+        :is(.board-history, .board-resources, .present-toggle) {
+        display: none;
+    }
+    .cc-ide .lecture .board-view {
+        scrollbar-width: thin;
+        scrollbar-color: #5f528c #101426;
+    }
+    .cc-ide .board-bar.board-navigation {
+        scrollbar-width: none;
+    }
+    .cc-ide .lecture .board-head .board-access {
+        max-width: 25vw;
+    }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+    .cc-ide .lecture.with-live {
+        --aside: 235px;
+        --dock: 0px;
+    }
+    .cc-ide .lecture > .board-head .board-extra {
+        top: var(--head);
+        bottom: 0;
+        width: var(--aside);
+        height: auto;
+    }
+}
+.cc-ide .end-presentation {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 10;
+    border-radius: 8px;
+    background: #262946df;
+    color: white;
+    padding: 7px 12px;
 }
