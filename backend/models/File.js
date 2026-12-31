@@ -81,6 +81,7 @@ const fileSchema = new mongoose.Schema(
 fileSchema.index({ roomId: 1, nameKey: 1 }, { unique: true });
 
 fileSchema.index({ roomId: 1, trashRoot: 1 });
+fileSchema.index({"versions.creator":1,roomId:1},{sparse:true});
 fileSchema.pre(
     ["find", "findOne", "findOneAndUpdate", "updateOne", "updateMany", "countDocuments"],
     function () {

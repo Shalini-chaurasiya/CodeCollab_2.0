@@ -13,14 +13,11 @@ import {
 import { MotionConfig } from "framer-motion";
 
 import {
-    LoaderCircle,
-    Construction
+    LoaderCircle
 } from "lucide-react";
 
-import {
-    AuthProvider,
-    useAuth
-} from "./context/AuthContext.jsx";
+import { AuthProvider } from "./context/AuthProvider.jsx";
+import { useAuth } from "./context/AuthContext.jsx";
 
 import { getAuthRedirect } from "./utils/authRedirect.js";
 
@@ -99,33 +96,8 @@ function PublicRoute({ children }) {
 }
 
 
-// Temporary Page
-
-function ComingSoon({ title }) {
-
-    return (
-        <div className="flex min-h-[65vh] flex-col items-center justify-center text-center">
-
-            <div className="mb-6 rounded-2xl bg-violet-500/10 p-6">
-
-                <Construction
-                    size={42}
-                    className="text-violet-400"
-                />
-
-            </div>
-
-            <h1 className="text-3xl font-bold">
-                {title}
-            </h1>
-
-            <p className="mt-3 text-slate-400">
-                This feature is currently under development.
-            </p>
-
-        </div>
-    );
-}
+import AccountSettings from "./pages/Settings";
+import Profile from "./pages/Profile";
 
 
 // Main Application
@@ -142,6 +114,7 @@ export default function App() {
 
                         <Routes>
 
+                            <Route path="/u/:username" element={<Profile />} />
                             {/* Public Pages */}
 
                             <Route
@@ -272,14 +245,14 @@ export default function App() {
                                 <Route
                                     path="profile"
                                     element={
-                                        <ComingSoon title="My Profile" />
+                                        <Profile />
                                     }
                                 />
 
                                 <Route
                                     path="settings"
                                     element={
-                                        <ComingSoon title="Settings" />
+                                        <AccountSettings />
                                     }
                                 />
 

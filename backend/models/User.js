@@ -45,6 +45,11 @@ const userSchema = new mongoose.Schema(
             sparse: true
         },
 
+        username: { type:String, lowercase:true, trim:true, unique:true, sparse:true, select:false },
+        profile: { type: mongoose.Schema.Types.Mixed, select:false },
+        preferences: { type: mongoose.Schema.Types.Mixed, select:false },
+        cover: { type:String, select:false },
+        emailChange: { type: mongoose.Schema.Types.Mixed, select:false },
         bio: {
             type: String,
             default: ""

@@ -8,6 +8,7 @@ import passport from "./config/passport.js";
 
 // Import Routes
 
+import accountRoutes from "./routes/accountRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import oauthRoutes from "./routes/oauthRoutes.js";
 import passwordRoutes from "./routes/passwordRoutes.js";
@@ -117,6 +118,7 @@ app.use((req, res, next) => {
 
 // Authentication Routes
 
+app.use("/api/account", accountRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use("/api/auth", oauthRoutes);

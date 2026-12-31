@@ -49,6 +49,10 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
             notify("workspace:refresh", id);
             return rooms.refresh(id);
         },
+        preferences(id) { io.to("inbox:"+id).emit("preferences:changed"); },
+        revokeUser(id) {
+            io.in("inbox:"+id).disconnectSockets(true);
+        },
         logout(token) {
             if (!token) return;
             for (const socket of io.sockets.sockets.values()) {
