@@ -1,3 +1,5 @@
+import {rateLimit} from "express-rate-limit";
+import {loadHistory,list,checkpoint,restoreVersion} from "../controllers/versionController.js";
 import express from "express";
 import mongoose from "mongoose";
 
@@ -6,7 +8,7 @@ import Room from "../models/Room.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 
 import {
-    transferFile, restoreFile, getTrash, getVersions,
+    transferFile, restoreFile, getTrash,
     createFile,
     getFiles,
     getFileById,
@@ -112,7 +114,11 @@ router.post(
 
 
 router.get("/trash", getTrash);
-router.get("/:fileId/versions", getVersions);
+const writes = rateLimit({windowMs:60000,limit:12,keyGenerator:req=>String(req.user._id)});
+const reads = rateLimit({windowMs:60000,limit:120,keyGenerator:req=>String(req.user._id)});
+router.get("/:fileId/versions", reads, loadHistory, list);
+router.post("/:fileId/versions", requireActiveRoom, writes, loadHistory, checkpoint);
+router.post("/:fileId/versions/:versionId/restore", requireActiveRoom, writes, loadHistory, restoreVersion);
 router.post("/:fileId/restore", requireActiveRoom, restoreFile);
 router.post("/:fileId/transfer", requireActiveRoom, transferFile);
 
@@ -159,6 +165,7 @@ router.use((error, req, res, next) => {
         return next(error);
     }
 
+    if(error.historyStatus) return res.status(error.historyStatus).json({success:false,message:error.message});
     // Duplicate filename
 
     if (error.code === 11000) {

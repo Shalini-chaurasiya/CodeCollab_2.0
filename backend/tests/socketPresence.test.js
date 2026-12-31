@@ -9,6 +9,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import Room from "../models/Room.js";
+import Project from "../models/Project.js";
 import generateToken from "../utils/generateToken.js";
 import attachSockets from "../sockets/index.js";
 import { connectRedis } from "../config/redis.js";
@@ -73,10 +74,16 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
     const [host, member, outsider] = await User.create(
         ["Host", "Member", "Pending"].map((name) => ({ name, email: name + "@example.invalid" })),
     );
+    const project = await Project.create({
+        name: "History project",
+        language: "JavaScript",
+        owner: host._id,
+        members: [member._id],
+    });
     const room = await Room.create({
         name: "Team",
         roomCode: "TEAM1234",
-        projectId: new mongoose.Types.ObjectId(),
+        projectId: project._id,
         language: "javascript",
         visibility: "restricted",
         host: host._id,
@@ -265,6 +272,23 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
             });
             assert.equal(response.status, 200);
             assert.equal((await write(b, first.epoch, updates[1])).code, "CONFLICT");
+            const afterPatch=await open(b);
+            const reset=event(b,"editor:invalidate");
+            const restored=await fetch(url+"/api/rooms/"+roomId+"/files/"+fileId+"/versions/"+versions.versions[0].id+"/restore",{
+                method:"POST",headers:{Cookie:"token="+hostToken,"Content-Type":"application/json"},
+                body:JSON.stringify({revision:3})
+            });
+            assert.equal(restored.status,200);
+            await reset;
+            assert.equal((await write(b,afterPatch.epoch,updates[1])).code,"CONFLICT");
+            for(const peer of [a,b]){
+                const result=await open(peer);
+                assert.notEqual(result.epoch,afterPatch.epoch);
+                const doc=new Y.Doc();
+                Y.applyUpdate(doc,new Uint8Array(result.state));
+                assert.equal(doc.getText("code").toString(),"base");
+                doc.destroy();
+            }
             for (const doc of [...docs, fresh]) doc.destroy();
         },
     );

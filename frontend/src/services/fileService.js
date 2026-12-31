@@ -21,7 +21,14 @@ export default function fileService(roomId) {
             ).file,
         trash: async () => payload(await api.get(base + "/trash")).files,
         restore: async (file) => payload(await api.post(base + "/" + file._id + "/restore")).file,
-        versions: async (file) => payload(await api.get(base + "/" + file._id + "/versions")),
+        versions: async (id, params) =>
+            payload(await api.get(base + "/" + id + "/versions", { params })),
+        checkpoint: async (id, body) =>
+            payload(await api.post(base + "/" + id + "/versions", body)),
+        restoreVersion: async (id, version, revision) =>
+            payload(
+                await api.post(base + "/" + id + "/versions/" + version + "/restore", { revision }),
+            ),
         remove: (file, recursive = false, expected) =>
             api.delete(base + "/" + file._id, {
                 data: { revision: file.revision, recursive, expected },

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
-import File, { checkpoint } from "../models/File.js";
+import {automatic,historyFilter,readFile} from "../services/versionService.js";
+import File from "../models/File.js";
 
 // Helper: Validate filename
 
@@ -244,26 +245,21 @@ export const updateFile = async (req, res) => {
         roomId: req.room._id,
     };
 
-    const prior = await File.findOne({ ...filter, revision })
-        .select("content revision")
-        .lean();
-    if (!prior) return handleFileConflict(res, filter);
+    const prior = await readFile(req.room._id,fileId);
+    if (!prior || prior.revision!==revision) return handleFileConflict(res,filter);
+    const versions=automatic(prior);
     const file = await File.findOneAndUpdate(
+        historyFilter(prior),
         {
-            ...filter,
-            kind: { $ne: "folder" },
-            revision,
-        },
-
-        {
-            $push: checkpoint(prior),
             $unset: { yState: "", yEpoch: "" },
             $set: {
                 content,
+                ...(versions?{versions}:{}),
                 updatedBy: req.user._id,
             },
 
             $inc: {
+                historySeq: 1,
                 revision: 1,
             },
         },
@@ -560,38 +556,19 @@ async function restore(req, res) {
         { ...filter, _id: fileId },
         {
             $set: { nameKey: entryKey(parentId, root.name), parentId },
-            $unset: { trashRoot: 1, deletedAt: 1 },
+            $unset: { trashRoot: 1, deletedAt: 1, yEpoch:1, yState:1 },
             $inc: { revision: 1 },
         },
         { returnDocument: "after" },
     ).select("-nameKey");
     await File.updateMany(filter, {
-        $unset: { trashRoot: 1, deletedAt: 1 },
+        $unset: { trashRoot: 1, deletedAt: 1, yEpoch:1, yState:1 },
         $inc: { revision: 1 },
     });
     changed(req, "Restored", file);
     res.json({ success: true, data: { file } });
 }
-export async function getVersions(req, res) {
-    if (!mongoose.isObjectIdOrHexString(req.params.fileId))
-        return reject(res, "Invalid file.", 400);
-    const file = await File.findOne({
-        roomId: req.room._id,
-        _id: req.params.fileId,
-        kind: { $ne: "folder" },
-    })
-        .select("+versions")
-        .lean();
-    if (!file) return reject(res, "File unavailable.", 404);
-    res.json({
-        success: true,
-        data: {
-            versions: (file.versions || []).reverse(),
-            content: file.content,
-            revision: file.revision,
-        },
-    });
-}
+
 export const createFile = treeMutation(createEntry);
 export const deleteFile = treeMutation(trash);
 export const transferFile = treeMutation(transfer);

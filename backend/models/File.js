@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+import FileVersion from "./FileVersion.js";
+
 const fileSchema = new mongoose.Schema(
     {
         roomId: {
@@ -33,10 +35,10 @@ const fileSchema = new mongoose.Schema(
         trashRoot: { type: mongoose.Schema.Types.ObjectId, default: null },
         deletedAt: Date,
         versions: {
-            type: [{ _id: false, content: String, revision: Number, at: Date }],
+            type: [FileVersion],
             select: false,
         },
-        checkpointAt: { type: Date, select: false },
+        historySeq: { type: Number, select: false },
         yState: { type: Buffer, select: false },
         yEpoch: { type: String, select: false },
 
@@ -85,15 +87,6 @@ fileSchema.pre(
         if (!Object.hasOwn(this.getFilter(), "trashRoot")) this.where({ trashRoot: null });
     },
 );
-
-export function checkpoint(file) {
-    return {
-        versions: {
-            $each: [{ content: file.content, revision: file.revision, at: new Date() }],
-            $slice: -20,
-        },
-    };
-}
 
 const File = mongoose.model("File", fileSchema);
 
