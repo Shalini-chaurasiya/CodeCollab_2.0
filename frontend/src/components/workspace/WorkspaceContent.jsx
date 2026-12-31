@@ -123,7 +123,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const readOnly = viewer || locked || (live && (!socket || !active.liveReady));
     const [explorer, setExplorer] = useState(() => prefs.explorer ?? window.innerWidth > 760);
     const [bottom, setBottom] = useState(() => prefs.bottom ?? window.innerHeight > 600);
-    const [tab, setTab] = useState("Standard Input");
+    const [tab, setTab] = useState("Output");
     const [panel, setPanel] = useState("");
     const ended = presence?.status === "Room ended";
     const chatState = useChat(
@@ -138,7 +138,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const [full, setFull] = useState(false);
     const [left, setLeft] = useState(prefs.left||252);
     const [right, setRight] = useState(prefs.right||282);
-    const [height, setHeight] = useState(prefs.height||200);
+    const [height, setHeight] = useState(prefs.height||275);
     useEffect(()=>{
         try{
             localStorage.setItem("cc.layout",JSON.stringify({...prefs,left,right,height,explorer,bottom,split}));
@@ -223,9 +223,9 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
             setPanel(calling ? "" : "Video");
         } else show(name);
     };
-    const run = () => {
+    const run = (mode="code") => {
         if(prefs.zen)setPrefs({...prefs,zen:false});
-        runner.current?.start();
+        runner.current?.start(mode);
         setBottom(true);
         setTab("Output");
     };
@@ -258,12 +258,18 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     }
     useEffect(() => {
         const keys = (e) => {
+            if (e.target.closest?.("dialog")) return;
             if (dialog) {
                 if (e.key === "Escape" && dialog.name === "Invite") dismiss();
                 return;
             }
             if (!e.ctrlKey && !e.metaKey) return;
             const key = e.key.toLowerCase();
+            if(key==="enter"&&!readOnly&&!fs.preview&&active&&!active.local){
+                e.preventDefault();e.stopPropagation();
+                if(!e.repeat)run(e.shiftKey?"all":"code");
+                return;
+            }
             if(shared && e.altKey && key===(prefs.shortcut||"k")){
                 e.preventDefault(); modal("Board");return;
             }
@@ -392,7 +398,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                     panel={panel}
                     show={showPanel}
                     modal={modal}
-                    run={run}
+                    run={()=>run()} runDisabled={readOnly||!active||!!active?.local}
                 />
                 {locked && (
                     <div className="strip alert" role="status">
@@ -642,7 +648,8 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
                                 tab={tab}
                                 setTab={setTab}
                                 hide={() => setBottom(false)}
-                                studio={studio} active={active} runner={runner}
+                                studio={studio} active={active} runner={runner} editor={editor} key={room._id}
+                                disabled={readOnly||!active||!!active?.local||fs.preview}
                                 problems={active ? problems : []}
                             />
                         </div>

@@ -5,7 +5,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import auth from "../middleware/authMiddleware.js";
 import Room from "../models/Room.js";
-import { providers, check, execute, assist, text } from "../services/providers.js";
+import { providers, check, assist, text } from "../services/providers.js";
+import {execute} from "../services/executionService.js";
+import {guarded} from "../controllers/executionController.js";
+import executionRoutes from "./executionRoutes.js";
 
 const schema = new mongoose.Schema(
     {
@@ -25,7 +28,7 @@ const limit = rateLimit({
     limit: 12,
     keyGenerator: (req) => String(req.user._id),
 });
-const active = new Set();
+
 const same = (a, b) => String(a) === String(b);
 router.use(
     auth,
@@ -147,38 +150,7 @@ router.post("/manage", async (req, res) => {
     send("members");
     res.json({ token });
 });
-async function guarded(req, task) {
-    const key = String(req.studio.user);
-    check(!active.has(key) && active.size < 8, "Runner busy", 429);
-    active.add(key);
-    try {
-        return await task();
-    } finally {
-        active.delete(key);
-    }
-}
-router.get("/runs", async (req, res) => {
-    const { where, user } = req.studio;
-    res.json(
-        await Record.find({ ...where("run"), $or: [{ user }, { shared: true }] })
-            .sort({ createdAt: -1 })
-            .limit(25)
-            .lean(),
-    );
-});
-router.post("/runs", limit, async (req, res) => {
-    const { save, send } = req.studio;
-    const { source, input = "", expected, language, name, shared } = req.body;
-    text(name, 100);
-    const result = await guarded(req, () => execute(language, source, input, expected));
-    const record = await save(
-        "run",
-        { ...result, name, language, author: req.user.name },
-        shared === true,
-    );
-    if (shared === true) send("runs");
-    res.json(record);
-});
+router.use("/runs",executionRoutes);
 router.post("/assist", limit, async (req, res) => {
     const answer = await guarded(req, () => assist(req.body));
     res.json({ answer });
