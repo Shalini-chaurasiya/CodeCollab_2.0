@@ -108,9 +108,44 @@ Choose **Board** in the workspace header. It opens directly without a Tools menu
 
 ### Run and test code
 
-Configure JUDGE0_URL for an isolated Judge0 CE service over HTTPS and optionally JUDGE0_TOKEN for X-Auth-Token. Loopback HTTP is for controlled local tests. Verify language IDs in backend/services/providers.js against the provider. Supported languages are C, C++, Java, JavaScript and Python. Run sends the active source and input to that service. The console accepts program input only. Check the output, time and memory in the results panel. Shared results are visible to room members. Output and error text can contain sensitive values.
+Execution is optional and off by default. CodeCollab sends a snapshot of a single active Monaco file to the selected hosted execution provider. The Express process never runs programs locally. Local files, preview workspaces, viewers and inactive rooms cannot submit jobs. Keep one collaboration primary. Redis carries no execution payloads.
 
-Provision provider-side sandboxing, network isolation, resource limits and quotas before enabling execution. The application requests limits and disabled networking. The provider enforces isolation. Keep both execution and AI configuration blank to disable them. Use synthetic data to test configuration.
+#### Configure a provider
+
+**Free hosted option — Wandbox**
+
+From `backend`, run `npm run wandbox:check` to submit disposable programs in all five languages, two stdin cases and error checks. The public service is spared deliberate CPU exhaustion. Stop the existing backend before running `npm run start:wandbox`. This selects Wandbox for that process only, without a key, card, subscription, local container or .env change. For normal startup with Wandbox, set `EXECUTION_PROVIDER=wandbox` on the server. Refresh the room and confirm the destination is wandbox.org. Use only non-sensitive programs and input.
+
+For Java use a single top-level `class Main` without a package. Wandbox compiles prog.java. The adapter removes the public modifier from a conventional leading `public class Main` in the submitted copy only.
+
+The [Wandbox FAQ](https://github.com/melpon/wandbox#faq) allows classroom and commercial use with per-IP limits and no SLA. The backend discovers stable compilers at /api/list.json, sends one /api/compile.json request per case with save disabled and never forwards Judge0 keys. Disabling permalinks does not guarantee deletion from provider logs. [Wandbox's sandbox](https://github.com/melpon/wandbox/blob/develop/feline/src/jail.rs) disables container networking. CPU, memory and timeout enforcement depend on the host. Timing and memory are unavailable in the response. Compiler failure classification uses diagnostics because there is no separate compilation status. The backend limits concurrent Wandbox jobs to two, waits up to 25 seconds per job and never automatically resubmits or changes providers. A cancelled request may still execute remotely.
+
+**Optional Judge0 setup**
+
+Use `EXECUTION_PROVIDER=judge0` or leave the selector unset for existing Judge0 installations.
+
+1. Use an isolated Judge0 CE deployment you control or trust. Obtain its API base URL and required credentials from the administrator. In backend/.env, set JUDGE0_URL to the HTTPS base URL, including any API prefix. For example, a deployment serving https://judge.example.org/languages uses JUDGE0_URL=https://judge.example.org. Replace that example with a real deployment. Do not append /languages or /submissions. Plain HTTP is only accepted on loopback for testing.
+2. For direct Judge0 authentication, set JUDGE0_TOKEN to the raw X-Auth-Token value. Leave it blank if the server requires no token. For an existing RapidAPI endpoint, use the HTTPS base URL from the provider console ending in .p.rapidapi.com and set JUDGE0_RAPIDAPI_KEY instead. X-RapidAPI-Host is derived from the URL. Never put keys in frontend variables, URLs, source files or logs.
+3. From `backend`, run `npm run judge0:check`. This sends one disposable C++ job that reads 6 and prints 42. It uses your provider quota. A successful language lookup alone does not verify execution. HTTP 502 during submission means the gateway or provider failed to process the request. Check provider availability and the API base URL before retrying. Use `npm run start:verified` instead of normal startup to require this check on launch.
+4. Restart the backend. Open a shared room file and check the execution language menu. The backend fetches GET /languages, filters C, C++, Java, Python 3 and JavaScript, and caches IDs for five minutes. For multiple matches it selects the highest active ID per language. Unsupported selections cannot run. Leaving JUDGE0_URL blank disables the integration without substituting output.
+4. Verify with disposable code. In Python, enter print(int(input()) * 2), add a case with input 21 and expected output 42, and choose Run selected. Review the destination before confirming. A provider may charge for each submission. A five-case run can create five submissions. Java programs should use Main.
+
+#### Editor workflow
+
+- Drag the bottom divider to resize. Input stores up to five independent stdin buffers for Run Code. Test Cases keeps up to five separate editable pairs of input and expected output. They remain in component memory until the workspace unmounts. Choose a language in the execution panel to override the active file's default without changing syntax highlighting, Yjs content or the saved file.
+- Ctrl/Cmd+Enter runs the file. Ctrl/Cmd+Shift+Enter runs all cases sequentially. Run selected executes just the selected case. Comparisons normalize CRLF and ignore trailing whitespace. A runtime or compiler failure fails the case regardless of output. Output shows streams and resource usage. Problems also shows Monaco diagnostics. Cancel aborts the client request and stops polling and remaining cases. The provider may finish an already submitted job. Clearing the panel leaves history intact.
+- Results are private by default. The checkbox in each confirmation shares that submission's results with room members. Execution History displays the latest 25 visible records. MongoDB retains results without an automatic expiry, including stdout, stderr, diagnostics, author and filename. Input, expected output and source are not stored as execution history fields. Programs and compiler messages can echo sensitive material. The selected provider receives source and stdin and may retain them. Review its privacy policy. Sharing sends a room-scoped refresh notification with no result body.
+- Authenticated endpoints under /api/rooms/:roomId/studio/runs include GET /languages for discovery, POST / for one submission and GET / for visible history. The body accepts language, name, source, input, optional expected and optional boolean shared. The client cannot supply compiler IDs, command lines, environment variables, callbacks or resource settings.
+
+#### Limits and isolation
+
+Source is limited to 64 KiB, input and expected output to 8 KiB each. Up to 16 KiB per output stream is retained. Each primary limits the run endpoint to 12 requests per user per minute and one in-flight job per user with eight concurrent guarded operations. A provider request has a 25-second overall deadline and a bounded polling loop. Failures never fall back to local execution.
+
+Every Judge0 submission requests 3 CPU seconds, 0.5 seconds extra CPU allowance, 6 wall seconds, 128 MiB of memory, 128 KiB of file size, 32 processes or threads and disabled networking. Judge0 workers must enforce these settings. Use patched workers isolated from the application, secrets and databases. Block outbound traffic at the worker firewall, disable network access in Judge0 configuration, and enforce quotas upstream. Verify the chosen deployment supports these limits before enabling untrusted users. A request flag alone cannot establish isolation.
+
+Run node --test tests/*.test.js in backend and frontend. Backend integration tests use a disposable MongoDB database and controlled HTTP fixtures for provider responses, time limits and failures. They do not prove that a real compiler or deployment enforces isolation.
+
+After configuring a trusted, network-isolated provider, an optional live check can be run from backend with `node --env-file=.env --test scripts/judgeSmoke.mjs`. For Judge0 this sends ten synthetic jobs, including an intentional CPU timeout. Run it only on a provider you are authorized to test and after checking usage costs.
 
 ### Operations
 

@@ -30,7 +30,7 @@ export default function WorkspaceNavbar({
     show,
     panel,
     modal,
-    run,
+    run,runDisabled,
 }) {
     const count = presence?.members?.length ?? room.participantCount ?? room.participants?.length;
     return (
@@ -63,7 +63,7 @@ export default function WorkspaceNavbar({
                     <span>{fs.active?.local ? "Download" : "Save"}</span>
                 </Tool>
                 {!fs.preview&&<Tool icon={Presentation} label="Board" onClick={()=>modal("Board")}><span>Board</span></Tool>}
-                <Tool icon={Play} disabled={fs.locked||fs.preview} label="Run code" onClick={run}>
+                <Tool icon={Play} disabled={runDisabled||fs.locked||fs.preview} label="Run code" onClick={run}>
                     <span>Run</span>
                 </Tool>
                 <Tool

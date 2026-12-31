@@ -5,6 +5,10 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
+    "start:wandbox": "node --import ./scripts/wandbox.mjs server.js",
+    "wandbox:check": "node --import ./scripts/wandbox.mjs --test scripts/judgeSmoke.mjs",
+    "judge0:check": "node --env-file-if-exists=.env scripts/checkJudge.mjs",
+    "start:verified": "npm run judge0:check && npm start",
     "dev": "nodemon server.js"
   },
   "keywords": [],

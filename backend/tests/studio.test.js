@@ -18,6 +18,8 @@ test("studio permissions, short links, isolated board, notes and execution", asy
         GOOGLE_CALLBACK_URL: "http://localhost/callback",
     });
     delete process.env.JUDGE0_URL;
+    delete process.env.JUDGE0_TOKEN;
+    delete process.env.JUDGE0_RAPIDAPI_KEY;
     delete process.env.OPENAI_API_KEY;
     const db = "cc_studio_" + randomUUID().replaceAll("-", "");
     await mongoose.connect("mongodb://127.0.0.1:27017/" + db);
@@ -27,10 +29,12 @@ test("studio permissions, short links, isolated board, notes and execution", asy
         let body = "";
         for await (const part of req) body += part;
         res.setHeader("Content-Type", "application/json");
+        if (req.url === "/languages")
+            return res.end(JSON.stringify([{ id: 154, name: "C++ (GCC 13)" }]));
         if (req.method === "POST") {
             const job = JSON.parse(body);
             assert.equal(job.enable_network, false);
-            assert.equal(job.language_id, 54);
+            assert.equal(job.language_id, 154);
             assert.equal(job.cpu_time_limit, 3);
             return res.end(JSON.stringify({ token: "test-job" }));
         }
@@ -224,6 +228,26 @@ test("studio permissions, short links, isolated board, notes and execution", asy
         input: "",
         expected: "5",
     };
+    const runURL = url + room._id + "/studio/runs";
+    assert.equal((await fetch(runURL)).status, 401);
+    assert.equal(
+        (
+            await fetch(runURL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(job),
+            })
+        ).status,
+        401,
+    );
+    const malformed = await fetch(runURL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookies[1] },
+        body: '{"source":"discard-me"',
+    });
+    assert.equal(malformed.status, 400);
+    assert.ok(!(await malformed.text()).includes("discard-me"));
+    await api(3, "/runs", job, 403);
     await api(1, "/runs", job, 503);
     await api(1, "/assist", { task: "Explain", source: "demo" }, 503);
     runner.listen(0, "127.0.0.1");
@@ -232,7 +256,16 @@ test("studio permissions, short links, isolated board, notes and execution", asy
     assert.equal((await api(1, "/runs", job)).data.passed, true);
     assert.equal((await api(2, "/runs")).length, 0);
     await api(1, "/runs", { ...job, shared: true });
-    assert.equal((await api(2, "/runs")).length, 1);
+    const sharedRuns = await api(2, "/runs");
+    assert.equal(sharedRuns.length, 1);
+    assert.ok(sharedRuns[0].shared);
+    assert.ok(!("input" in sharedRuns[0].data) && !("source" in sharedRuns[0].data));
+    await api(1, "/runs", { ...job, shared: "yes" }, 400);
+    await api(0, "/manage", { action: "viewer", target: ids[2] });
+    await api(2, "/runs", job, 403);
+    await api(0, "/manage", { action: "editor", target: ids[2] });
+    for (let i = 0; i < 12; i++) await api(2, "/runs", { ...job, language: "bad" }, 400);
+    await api(2, "/runs", job, 429);
     assert.equal((await api(1, "/interviews/" + interview._id + "/submit", job)).passed, 1);
     await api(0, "/manage", { action: "transfer", target: ids[2] });
     await api(0, "/manage", { action: "lock" }, 403);

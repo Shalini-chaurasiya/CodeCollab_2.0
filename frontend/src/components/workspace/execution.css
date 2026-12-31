@@ -1,0 +1,141 @@
+.cc-ide .execution {
+    background: #0e1120;
+    color: #dce3fa;
+    min-height: 0;
+    --violet: #c7acff;
+}
+.cc-ide .execution .run-tabs,
+.cc-ide .execution .run-bar,
+.cc-ide .execution .run-switch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    min-height: 35px;
+    white-space: nowrap;
+    overflow: auto;
+    scrollbar-width: thin;
+    border-bottom: 1px solid #ffffff12;
+}
+.cc-ide .execution .run-tabs button,
+.cc-ide .execution .run-bar button,
+.cc-ide .execution .run-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    color: #bdc5dd;
+    min-height: 26px;
+    padding: 4px 9px;
+    border-radius: 6px;
+}
+.cc-ide .execution button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.cc-ide .execution .run-tabs button[aria-pressed="true"],
+.cc-ide .execution .run-switch button[aria-pressed="true"] {
+    color: var(--violet);
+    background: #a98bff1c;
+    box-shadow: inset 0 -2px #aa8aff;
+}
+.cc-ide .execution .run-bar button {
+    background: #252a42;
+    color: #e4e3fa;
+}
+.cc-ide .execution .run-bar button.launch {
+    background: #7246cf;
+    color: white;
+}
+.cc-ide .execution .run-bar button.stop-run {
+    background: #932e51;
+    color: white;
+}
+.cc-ide .execution button:not(:disabled):hover {
+    background: #503778;
+    color: white;
+}
+.cc-ide .execution select,
+.cc-ide .execution textarea {
+    border: 1px solid #333854;
+    background: #090d19;
+    color: #e2e5fb;
+    border-radius: 6px;
+    padding: 5px 9px;
+    max-width: 210px;
+}
+.cc-ide .execution .run-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.cc-ide .execution .run-body details {
+    border-bottom: 1px solid #ffffff17;
+}
+.cc-ide .execution summary {
+    cursor: pointer;
+    padding: 10px 15px;
+}
+.cc-ide .execution .run-card {
+    padding: 9px 14px;
+    border-bottom: 1px solid #ffffff18;
+    overflow-wrap: anywhere;
+}
+.cc-ide .execution .run-meta {
+    display: flex;
+    gap: 8px 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    color: #a8b1cb;
+    margin-bottom: 8px;
+}
+.cc-ide .execution .run-card b,
+.cc-ide .execution label {
+    font: 500 12px system-ui;
+    color: var(--violet);
+}
+.cc-ide .execution .run-card pre,
+.cc-ide .execution textarea {
+    font:
+        13px/1.55 Consolas,
+        monospace;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.cc-ide .execution .run-card pre {
+    user-select: text;
+    margin: 4px 0;
+}
+.cc-ide .execution .compare {
+    display: flex;
+    gap: 12px;
+    padding: 9px 12px;
+}
+.cc-ide .execution .compare > * {
+    min-width: 0;
+    flex: 1;
+}
+.cc-ide .execution .compare textarea {
+    display: block;
+    max-width: none;
+    width: 100%;
+    height: 100px;
+    margin-top: 6px;
+    resize: vertical;
+}
+.cc-ide .execution .accepted {
+    color: #65dfba;
+}
+.cc-ide .execution :is(.failed, [role="alert"]) {
+    color: #ffa2bc;
+}
+@media (max-width: 650px) {
+    .cc-ide .execution .compare {
+        flex-direction: column;
+    }
+    .cc-ide .execution select {
+        max-width: 140px;
+    }
+}

@@ -208,6 +208,28 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
                 text.insert(0, index ? "B" : "A");
                 return delta;
             });
+            const ready=Promise.withResolvers(),release=Promise.withResolvers();
+            const provider=createServer(async(req,res)=>{
+                if(req.url==="/languages")return res.end(JSON.stringify([{id:175,name:"JavaScript (Node.js)"}]));
+                if(req.method==="POST"){
+                    let body="";for await(const chunk of req)body+=chunk;
+                    ready.resolve(JSON.parse(body));
+                    await release.promise;
+                    return res.end(JSON.stringify({token:"collab-test"}));
+                }
+                res.end(JSON.stringify({status:{id:3,description:"Accepted"},stdout:Buffer.from("private fixture").toString("base64")}));
+            });
+            await new Promise(resolve=>provider.listen(0,"127.0.0.1",resolve));
+            t.after(()=>{release.resolve();provider.closeAllConnections();provider.close()});
+            process.env.JUDGE0_URL="http://127.0.0.1:"+provider.address().port;
+            delete process.env.JUDGE0_TOKEN;
+            delete process.env.JUDGE0_RAPIDAPI_KEY;
+            const job=fetch(url+"/api/rooms/"+roomId+"/studio/runs",{
+                method:"POST",headers:{Cookie:"token="+hostToken,"Content-Type":"application/json"},
+                body:JSON.stringify({language:"javascript",name:"demo.js",source:"base",input:"private input"})
+            });
+            const captured=await Promise.race([ready.promise,job.then(()=>{throw Error("Submission did not wait for provider")})]);
+            assert.equal(Buffer.from(captured.source_code,"base64").toString(),"base");
             const recv = [event(a, "editor:update"), event(b, "editor:update")];
             const results = await Promise.all([
                 write(a, first.epoch, updates[0]),
@@ -219,6 +241,9 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
             const content = docs[0].getText("code").toString();
             assert.match(content, /^(AB|BA)base$/);
             assert.equal(docs[1].getText("code").toString(), content);
+            release.resolve();
+            const finished=await job;assert.equal(finished.status,200);
+            assert.equal((await finished.json()).data.output,"private fixture");
             const persisted = await File.findById(fileId);
             assert.equal(persisted.content, content);
             assert.equal(persisted.revision, 2);

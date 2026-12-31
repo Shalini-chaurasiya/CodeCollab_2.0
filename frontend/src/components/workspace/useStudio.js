@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import api from "../../services/api";
+import { outcome } from "./executionPlan";
 
 export default function useStudio(room, socket, user, enabled) {
     const path = "/rooms/" + room + "/studio";
@@ -7,16 +8,20 @@ export default function useStudio(room, socket, user, enabled) {
     const [versions, setVersions] = useState({});
     const [runs, history] = useState([]);
     const [result, setResult] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [request, prompt] = useState(null);
+
     const call = useCallback(
-        async (url, body, method = body ? "post" : "get") => {
+        async (url, body, method = body ? "post" : "get", signal) => {
             try {
-                return (await api({ url: path + url, method, data: body })).data;
+                return (await api({ url: path + url, method, data: body, signal })).data;
             } catch (e) {
-                throw Error(e.response?.data?.message || "Request failed. Check your connection.", {
-                    cause: e,
-                });
+                throw Error(
+                    (e.response?.status === 429
+                        ? "Request limit reached. Retry in one minute."
+                        : e.response?.data?.message) || "Request failed. Check your connection.",
+                    {
+                        cause: e,
+                    },
+                );
             }
         },
         [path],
@@ -48,56 +53,15 @@ export default function useStudio(room, socket, user, enabled) {
             socket?.off("studio:changed", refresh);
         };
     }, [room, call, enabled, socket]);
-    function prepare(file, cases) {
-        if (busy) return;
-        if (!enabled || !info.providers?.runner)
-            return setResult(
-                "Execution is disabled. Configure JUDGE0_URL on the backend to connect an isolated runner.",
-            );
-        if (!file || file.local) return setResult("Open a shared source file first.");
-        if (!["c", "cpp", "java", "python", "javascript"].includes(file.language))
-            return setResult("Select C, C++, Java, Python or JavaScript.");
-        prompt({ name: file.name, language: file.language, source: file.content, cases });
+
+    function saveRun(row) {
+        history((old) => [row, ...old.filter((r) => r._id !== row._id)].slice(0, 25));
     }
-    async function execute(shared) {
-        const { cases, ...file } = request;
-        prompt(null);
-        setBusy(true);
-        setResult("Running…");
-        let output = "";
-        try {
-            for (const c of cases) {
-                const record = await call("/runs", { ...file, ...c, shared });
-                history((old) => [record, ...old.filter((r) => r._id !== record._id)].slice(0, 25));
-                output += formatRun(record) + "\n";
-                setResult(output);
-            }
-        } catch (e) {
-            setResult(output + e.message);
-        } finally {
-            setBusy(false);
-        }
-    }
-    return {
-        room,
-        info,
-        call,
-        versions,
-        runs,
-        user,
-        socket,
-        busy,
-        result,
-        setResult,
-        prepare,
-        request,
-        prompt,
-        execute,
-    };
+    return { room, info, call, versions, runs, user, socket, result, setResult, saveRun };
 }
 export function formatRun({ data: d, createdAt }) {
     return [
-        d.name + " · " + d.status + (d.passed == null ? "" : d.passed ? " · Passed" : " · Failed"),
+        d.name + " · " + outcome(d),
         d.author +
             " · " +
             new Date(createdAt).toLocaleString() +
@@ -107,6 +71,9 @@ export function formatRun({ data: d, createdAt }) {
             (d.memory ?? "–") +
             " KB",
         d.output,
+        d.compileOutput,
+        d.stderr,
+        d.runtimeError,
         d.error,
     ]
         .filter(Boolean)

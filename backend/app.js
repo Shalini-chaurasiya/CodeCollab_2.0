@@ -140,6 +140,15 @@ app.use("/api/rooms/:roomId/files", fileRoutes);
 app.use("/api/rooms", roomRoutes);
 
 
+// Never pass a parser exception containing raw submitted code to Express's default logger.
+app.use("/api/rooms/:roomId/studio", (error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const oversized = error.status === 413;
+    res.status(oversized ? 413 : 400).json({
+        message: oversized ? "Request body too large" : "Invalid request body"
+    });
+});
+
 // Export App
 
 export default app;
