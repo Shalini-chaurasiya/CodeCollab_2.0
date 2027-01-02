@@ -1,8 +1,9 @@
+import Revocation, {fingerprint} from "../models/Revocation.js";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 export async function verifySession(token) {
-    if (!token) return { message: "Access denied. Please login." };
+    if (typeof token !== "string" || !token) return { message: "Access denied. Please login." };
     let decoded;
     try {
         decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
@@ -16,11 +17,11 @@ export async function verifySession(token) {
         return { message: "Invalid or expired token" };
     }
 
-    const user = await User.findById(decoded.id).select(
+    const [revoked,user] = await Promise.all([Revocation.exists({_id:fingerprint(token)}), User.findById(decoded.id).select(
         "name email avatar bio provider createdAt sessionVersion +profile",
-    );
+    )]);
     if (
-        !user ||
+        revoked || !user ||
         (decoded.version ?? 0) !== user.sessionVersion ||
         decoded.exp * 1000 <= Date.now()
     ) {

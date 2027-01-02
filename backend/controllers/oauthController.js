@@ -19,7 +19,7 @@ export const oauthCallback = (req, res) => {
         );
 
     } catch (error) {
-        console.error("OAuth callback failed:", error.message);
+        console.error("OAuth callback failed:", error.name);
 
         return res.redirect(
             `${process.env.CLIENT_URL}/login?error=oauth_failed`

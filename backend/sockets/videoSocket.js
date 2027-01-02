@@ -90,12 +90,13 @@ export default function videoSockets(io) {
         if (name.startsWith("workspace:")) leave(name.slice(10), sid);
     });
     async function access(id) {
-        const room = await Room.findById(id).select("status host participants videoEnabled").lean();
+        const room = await Room.findById(id).select("status host participants videoEnabled blocked").lean();
         if (!room || room.status !== "active" || room.videoEnabled === false) {
             end(id);
             return null;
         }
         const allowed = new Set([room.host, ...room.participants].map(String));
+        for (const id of room.blocked || []) allowed.delete(String(id));
         const call = calls.get(id);
         if (call) {
             call.allowed = allowed;

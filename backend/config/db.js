@@ -8,6 +8,6 @@ export default async function connectDB() {
     try {
         await mongoose.connect(process.env.MONGO_URI);
     } catch (error) {
-        throw new Error(`MongoDB connection failed (${error.code || error.name}). Check MONGO_URI and database availability.`);
+        throw new Error(`MongoDB connection failed (${error.code || error.name}). Check MONGO_URI and database availability.`, {cause:error});
     }
 }

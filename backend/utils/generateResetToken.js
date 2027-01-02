@@ -1,5 +1,10 @@
 import crypto from "node:crypto";
 
+export function resetMinutes() {
+    const minutes = Number(process.env.RESET_PASSWORD_EXPIRES_IN);
+    return Number.isInteger(minutes) && minutes >= 1 && minutes <= 60 ? minutes : 15;
+}
+
 const generateResetToken = () => {
 
     // Generate a random token
@@ -13,9 +18,7 @@ const generateResetToken = () => {
         .update(resetToken)
         .digest("hex");
 
-    const expiresIn = Number(
-        process.env.RESET_PASSWORD_EXPIRES_IN || 15
-    );
+    const expiresIn = resetMinutes();
 
     const resetPasswordExpires = new Date(
         Date.now() + expiresIn * 60 * 1000

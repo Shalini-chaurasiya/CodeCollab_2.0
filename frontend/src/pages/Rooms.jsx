@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -27,7 +27,7 @@ export default function Rooms() {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
 
-    const fetchRooms = async () => {
+    const fetchRooms = useCallback(async () => {
         setLoading(true);
         setError("");
 
@@ -47,11 +47,12 @@ export default function Rooms() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchRooms();
-    }, []);
+        const timer = setTimeout(fetchRooms, 0);
+        return () => clearTimeout(timer);
+    }, [fetchRooms]);
 
     const filteredRooms = rooms.filter(room => {
         const matchesSearch = room.name

@@ -128,6 +128,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const studio=useStudio(room._id,socket,presence?.userId,shared&&!locked);
     const role=presence?.members?.find(m=>m.id===presence?.userId)?.role||room.role;
     const viewer=role==="viewer";
+    const writeRestricted = viewer || studio.info.canWrite === false;
     const runner=useRef(null);
     const [prefs,setPrefs]=useState(()=>{
         try{return JSON.parse(localStorage.getItem("cc.layout")||"{}");}catch{return {};}
@@ -136,7 +137,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
         room._id,
         starterCode,
         settings.autoSave,
-        locked || viewer,
+        locked || writeRestricted,
         shared,
         binding,
         socket,
@@ -144,7 +145,7 @@ export default function WorkspaceContent({ room, starterCode, onExit, presence }
     const { active } = fs;
     const live = Boolean(shared && active && !active.local);
     const activity = useActivity(socket, room._id, fs, editor, presence?.online);
-    const readOnly = viewer || locked || (live && (!socket || !active.liveReady));
+    const readOnly = writeRestricted || locked || (live && (!socket || !active.liveReady));
     const [explorer, setExplorer] = useState(() => prefs.explorer ?? window.innerWidth > 760);
     const [bottom, setBottom] = useState(() => prefs.bottom ?? window.innerHeight > 600);
     const [tab, setTab] = useState("Output");

@@ -3,6 +3,7 @@ import {loadHistory,list,checkpoint,restoreVersion} from "../controllers/version
 import express from "express";
 import mongoose from "mongoose";
 
+import {roomAccess} from "../services/roomAccess.js";
 import Room from "../models/Room.js";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -42,16 +43,7 @@ const authorizeRoom = async (req, res, next) => {
         });
     }
 
-    const room = await Room.findOne({
-
-        _id: roomId,
-
-        $or: [
-            { host: req.user._id },
-            { participants: req.user._id }
-        ]
-
-    });
+    const room = await Room.findOne(roomAccess(roomId,req.user._id));
 
     if (!room) {
 
@@ -64,8 +56,9 @@ const authorizeRoom = async (req, res, next) => {
         });
     }
 
-    if (req.method !== "GET" && req.method !== "HEAD" && room.viewers.includes(req.user._id))
-        return res.status(403).json({success:false,message:"Viewers cannot change files."});
+    if (req.method !== "GET" && req.method !== "HEAD" &&
+        !await Room.exists(roomAccess(roomId,req.user._id,true)))
+        return res.status(403).json({success:false,message:"Writing access required."});
     req.room = room;
 
     next();
@@ -187,12 +180,12 @@ router.use((error, req, res, next) => {
 
             success: false,
 
-            message: error.message
+            message: "Invalid file data"
 
         });
     }
 
-    console.error("File API Error:", error);
+    console.error("File API Error:", error.name);
 
     return res.status(500).json({
 

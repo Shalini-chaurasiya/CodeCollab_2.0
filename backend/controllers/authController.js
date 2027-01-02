@@ -1,17 +1,22 @@
+import Revocation, {fingerprint} from "../models/Revocation.js";
+import {verifySession} from "../middleware/authMiddleware.js";
+import {randomUUID} from "node:crypto";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import generateToken from "../utils/generateToken.js";
 
+const dummyHash = bcrypt.hash(randomUUID(),12);
+
 // Register user
 export const register = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password } = req.body ?? {};
 
         if (
             typeof name !== "string" ||
             typeof email !== "string" ||
             typeof password !== "string" ||
-            !name.trim() ||
+            !name.trim() || name.length > 100 || email.length > 254 ||
             !email.trim()
         ) {
             return res.status(400).json({
@@ -46,7 +51,7 @@ export const register = async (req, res) => {
         if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: "Email already registered"
+                message: "Unable to register. Try signing in or resetting your password."
             });
         }
 
@@ -75,11 +80,11 @@ export const register = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "Email already registered"
+                message: "Unable to register. Try signing in or resetting your password."
             });
         }
 
-        console.error(error);
+        console.error("Authentication failed", error.name);
 
         return res.status(500).json({
             success: false,
@@ -92,13 +97,13 @@ export const register = async (req, res) => {
 // Login user
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body ?? {};
 
         if (
             typeof email !== "string" ||
             typeof password !== "string" ||
             !email.trim() ||
-            !password
+            !password || email.length > 254 || Buffer.byteLength(password) > 72
         ) {
             return res.status(400).json({
                 success: false,
@@ -110,19 +115,9 @@ export const login = async (req, res) => {
             email: email.trim().toLowerCase()
         }).select("+password");
 
-        if (!user || !user.password) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password"
-            });
-        }
+        const isMatch = await bcrypt.compare(password, user?.password || await dummyHash);
 
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
-
-        if (!isMatch) {
+        if (!user?.password || !isMatch) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
@@ -162,7 +157,7 @@ export const login = async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Authentication failed", error.name);
 
         return res.status(500).json({
             success: false,
@@ -173,7 +168,14 @@ export const login = async (req, res) => {
 
 
 // Logout user
-export const logout = (req, res) => {
+export const logout = async (req, res) => {
+    const token = req.cookies.token;
+    const session = await verifySession(token);
+    if (session.user) await Revocation.updateOne(
+        {_id:fingerprint(token)}, {$set:{expiresAt:new Date(session.expiresAt)}}, {upsert:true}
+    );
+    req.session.destroy(() => {});
+    res.clearCookie("oauth.sid");
     req.app.locals.workspaceSockets?.logout(req.cookies.token);
     res.clearCookie("token", {
         httpOnly: true,

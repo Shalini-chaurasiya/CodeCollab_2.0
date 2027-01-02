@@ -9,13 +9,19 @@ import {
 
 import authMiddleware from "../middleware/authMiddleware.js";
 
+import {rateLimit} from "express-rate-limit";
+
 const router = express.Router();
+const throttle = limit => rateLimit({
+    limit, windowMs: 60000, standardHeaders: true, legacyHeaders: false,
+    message: {message:"Too many requests. Try again in a minute."}
+});
 
-router.post("/register", register);
+router.post("/register", throttle(6), register);
 
-router.post("/login", login);
+router.post("/login", throttle(10), login);
 
-router.post("/logout", logout);
+router.post("/logout", throttle(30), logout);
 
 router.get("/session", (req, res, next) => {
     if (!req.cookies.token) {

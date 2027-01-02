@@ -1,5 +1,5 @@
 import express from "express";
-import cors from "cors";
+import {protect, validateKeys} from "./config/security.js";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 
@@ -21,6 +21,7 @@ import fileRoutes from "./routes/fileRoutes.js";
 
 
 const app = express();
+protect(app);
 
 const metrics = { requests: 0, serverErrors: 0, totalMilliseconds: 0 };
 app.get("/api/metrics", (req,res)=>{
@@ -46,20 +47,13 @@ app.use(express.json({
 }));
 
 app.use(express.urlencoded({
-    extended: true
+    extended: false, limit:"32kb", parameterLimit:100
 }));
 
 app.use(cookieParser());
 
 
-// CORS Configuration
-
-app.use(
-    cors({
-        origin: process.env.CLIENT_URL,
-        credentials: true
-    })
-);
+app.use(validateKeys);
 
 
 // OAuth Session Configuration
@@ -145,8 +139,10 @@ app.use("/api/rooms", roomRoutes);
 
 
 // Never pass a parser exception containing raw submitted code to Express's default logger.
-app.use("/api/rooms/:roomId/studio", (error, req, res, next) => {
-    if (res.headersSent) return next(error);
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(new Error("Response interrupted"));
+    if (!(error.status >= 400 && error.status < 500))
+        return res.status(500).json({message:"Internal server error"});
     const oversized = error.status === 413;
     res.status(oversized ? 413 : 400).json({
         message: oversized ? "Request body too large" : "Invalid request body"
