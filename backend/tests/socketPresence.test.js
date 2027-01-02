@@ -317,6 +317,54 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
             for (const doc of [...docs, fresh]) doc.destroy();
         },
     );
+    await t.test("eight concurrent editor clients persist each delta exactly once", async () => {
+        const file = await File.create({
+            roomId, name: "burst.js", nameKey: "burst.js", content: "seed",
+            createdBy: host._id, updatedBy: host._id,
+        });
+        const fileId = String(file._id);
+        const peers = [];
+        const expected = new Y.Doc();
+        try {
+            await Promise.all(Array.from({ length: 8 }, async (_, i) => {
+                const peer = await connect(i % 2 ? hostToken : memberToken);
+                peers.push(peer);
+                assert.equal((await join(peer)).success, true);
+            }));
+            const opened = await Promise.all(peers.map(peer =>
+                peer.timeout(5000).emitWithAck("editor:open", { roomId, fileId })));
+            assert.ok(opened.every(r => r.success && r.epoch === opened[0].epoch));
+            Y.applyUpdate(expected, new Uint8Array(opened[0].state));
+            const writes = opened.map((r, i) => {
+                const doc = new Y.Doc();
+                try {
+                    Y.applyUpdate(doc, new Uint8Array(r.state));
+                    const vector = Y.encodeStateVector(doc);
+                    doc.getText("code").insert(0, String(i));
+                    const update = Y.encodeStateAsUpdate(doc, vector);
+                    Y.applyUpdate(expected, update);
+                    return { roomId, fileId, epoch: r.epoch, update };
+                } finally {
+                    doc.destroy();
+                }
+            });
+            const send = (payload, i) => peers[i].timeout(8000).emitWithAck("editor:update", payload);
+            const start = performance.now();
+            const results = await Promise.all(writes.map(send));
+            assert.ok(results.every(r => r.success));
+            assert.deepEqual(results.map(r => r.revision).sort((x, y) => x - y), [1,2,3,4,5,6,7,8]);
+            t.diagnostic("Eight durable update acknowledgements in " +
+                Math.round(performance.now() - start) + " ms");
+            const retries = await Promise.all(writes.map(send));
+            assert.ok(retries.every(r => r.success && r.revision === 8));
+            const saved = await File.findById(fileId).lean();
+            assert.equal(saved.revision, 8);
+            assert.equal(saved.content, expected.getText("code").toString());
+        } finally {
+            expected.destroy();
+            peers.forEach(peer => peer.disconnect());
+        }
+    });
     await t.test("transport loss, reconnect, leave twice and room switch", async () => {
         const gone = event(a, "room:presence", (p) => p.count === 1);
         b.io.engine.close();
