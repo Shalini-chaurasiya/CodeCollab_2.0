@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import {protect, validateKeys} from "./config/security.js";
 import cookieParser from "cookie-parser";
 import session from "express-session";
@@ -93,9 +94,11 @@ app.use(passport.initialize());
 app.get("/api/health", (req, res) => {
 
     const redis = app.locals.redis;
-    const healthy = !redis || redis.ready();
+    const mongoReady = mongoose.connection.readyState === 1;
+    const healthy = mongoReady && (!redis || redis.ready());
     res.status(healthy ? 200 : 503).json({
         success: healthy,
+        mongo: mongoReady ? "ready" : "unavailable",
         redis: !redis ? "disabled" : healthy ? "ready" : "unavailable",
         editor: app.locals.presenceOnly ? "disabled" : "local",
         message: "CodeCollab backend is running"

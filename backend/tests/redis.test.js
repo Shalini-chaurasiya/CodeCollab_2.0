@@ -15,6 +15,10 @@ test("Redis is opt-in and refuses public plaintext before connecting", async () 
     assert.equal(await connectRedis({ REDIS_ENABLED: "false" }), null);
     const config = (url) => redisOptions({ REDIS_ENABLED: "true", REDIS_URL: url });
     assert.throws(() => config("redis://example.org"), /TLS/);
+    const loopback = { REDIS_ENABLED: "true", REDIS_URL: "redis://127.0.0.1:6379" };
+    assert.throws(() => redisOptions({ ...loopback, NODE_ENV: "production" }), /TLS/);
+    assert.throws(() => redisOptions(loopback), /TLS/);
+    assert.ok(redisOptions({ ...loopback, NODE_ENV: "test" }));
     assert.throws(() => config("invalid"), /Invalid REDIS_URL/);
     assert.equal(config("rediss://example.org").key, "codecollab");
 });
@@ -26,6 +30,7 @@ test("two adapters converge on unique users across tabs and disconnects", {
     const members = [{ id: "a" }, { id: "b" }];
     async function node() {
         const redis = await connectRedis({
+            NODE_ENV: "test",
             REDIS_ENABLED: "true",
             REDIS_URL: "redis://127.0.0.1:" + Number(process.env.REDIS_TEST_PORT),
             REDIS_PREFIX: prefix,

@@ -3,6 +3,8 @@ import cors from "cors";
 
 export function validateProduction(env) {
     if (env.NODE_ENV !== "production") return;
+    if (env.COMPOSE_PROFILES?.split(",").includes("local"))
+        throw new Error("Local data services are for development and test only");
     const required = ["JWT_SECRET", "SESSION_SECRET", "MONGO_URI", "CLIENT_URL",
         "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_CALLBACK_URL"];
     if (Object.keys(env).some(k => k.startsWith("GITHUB_") && env[k]))

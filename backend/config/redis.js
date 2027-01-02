@@ -11,8 +11,9 @@ export function redisOptions(env) {
         throw new Error("Invalid REDIS_URL");
     }
     const local = ["127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.protocol !== "rediss:" && !(local && url.protocol === "redis:"))
-        throw new Error("Remote Redis requires TLS");
+    const development = ["development", "test"].includes(env.NODE_ENV);
+    if (url.protocol !== "rediss:" && !(development && local && url.protocol === "redis:"))
+        throw new Error("Redis requires TLS outside local development and tests");
     const key = env.REDIS_PREFIX || "codecollab";
     if (!/^[a-zA-Z0-9_-]+$/.test(key)) throw new Error("Invalid REDIS_PREFIX");
     return { key, url: url.href };

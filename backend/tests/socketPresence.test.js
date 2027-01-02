@@ -54,6 +54,7 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
     });
     const server = createServer(app);
     const redis = process.env.REDIS_TEST_PORT && await connectRedis({
+        NODE_ENV: "test",
         REDIS_ENABLED: "true",
         REDIS_URL: "redis://127.0.0.1:" + Number(process.env.REDIS_TEST_PORT),
         REDIS_PREFIX: randomUUID(),

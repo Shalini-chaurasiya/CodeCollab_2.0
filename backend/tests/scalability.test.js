@@ -43,6 +43,7 @@ async function exercise(t, clustered) {
         nodes.push(node);
         if (clustered) {
             node.redis = await connectRedis({
+                NODE_ENV: "test",
                 REDIS_ENABLED: "true",
                 REDIS_URL: "redis://127.0.0.1:" + Number(process.env.REDIS_TEST_PORT),
                 REDIS_PREFIX: prefix,
