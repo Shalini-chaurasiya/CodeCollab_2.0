@@ -1,6 +1,7 @@
 import { Copy, Reply, Pencil, Trash2 } from "lucide-react";
 import { Tool } from "../workspace/Tools";
-import CodeSnippetMessage from "./CodeSnippetMessage";
+import lazyPanel from "../workspace/lazyPanel";
+const CodeSnippetMessage = lazyPanel(() => import("./CodeSnippetMessage"));
 
 export default function MessageBubble({ message: m, chat, host, target, compose, notify }) {
     const mine = m.sender?._id === chat.user;

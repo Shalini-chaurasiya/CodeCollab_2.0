@@ -1,3 +1,4 @@
+import '../workspace/monacoWorkers';
 import { useMemo, useState } from "react";
 import { editor } from "monaco-editor";
 import { Copy } from "lucide-react";

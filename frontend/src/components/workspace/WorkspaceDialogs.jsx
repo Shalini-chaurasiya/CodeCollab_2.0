@@ -1,5 +1,6 @@
+import lazyPanel from "./lazyPanel";
 import { useState, useEffect } from "react";
-import Versions from "./VersionHistory";
+const Versions = lazyPanel(() => import("./VersionHistory"));
 import { importRows } from "../../services/workspaceArchive";
 
 

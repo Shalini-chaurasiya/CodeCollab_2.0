@@ -68,16 +68,25 @@ export async function exportLesson(call, render, paper) {
     const { jsPDF } = await import("jspdf");
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: [1200, 720] });
     const [marks, slides] = await Promise.all([call("/board"), call("/slides")]);
-    const pages = new Set([...slides, ...marks.map((m) => m.data.page ?? 1)]);
+    const images = new Set(slides);
+    const byPage = new Map();
+    for (const mark of marks) {
+        const page = mark.data.page ?? 1;
+        if (!byPage.has(page)) byPage.set(page, []);
+        byPage.get(page).push(mark);
+    }
+    const pages = new Set([...images, ...byPage.keys()]);
     const canvas = newCanvas();
     let count = 0;
     for (const page of [...pages].sort((a, b) => a - b)) {
-        const items = marks.filter((m) => (m.data.page ?? 1) === page);
-        const img = slides.includes(page) ? await loadSlide(call, page) : null;
+        const items = byPage.get(page) ?? [];
+        const img = images.has(page) ? await loadSlide(call, page) : null;
         if (!items.length && !img) continue;
         if (count++) doc.addPage();
         render(canvas, items, null, paper, img);
         doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 1200, 720);
+        // Give input and socket handlers time between exported pages.
+        await new Promise(resolve => setTimeout(resolve, 0));
     }
     if (!count) throw Error("Add content to the board first.");
     doc.save("lecture.pdf");

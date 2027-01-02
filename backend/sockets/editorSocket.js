@@ -29,6 +29,8 @@ export default function editorSockets(io) {
             ...position,
         };
         if (!file.fileId && !previous) return;
+        if (previous && previous.roomId === item.roomId && previous.fileId === item.fileId &&
+            previous.head === item.head && previous.line === item.line && previous.name === item.name) return;
         if (file.fileId) activity.set(socket.id, item);
         else activity.delete(socket.id);
         io.local.to(channel(item.roomId)).emit("editor:activity", item);

@@ -1,4 +1,5 @@
-import ChatPanel from "../components/chat/ChatPanel";
+import lazyPanel from "../components/workspace/lazyPanel";
+const ChatPanel = lazyPanel(() => import("../components/chat/ChatPanel"));
 import useChat from "../hooks/useChat";
 import useRoomPresence from "../hooks/useRoomPresence";
 import { useState, useEffect } from "react";

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -10,6 +10,8 @@ import {
 
 import roomService from "../services/roomService.js";
 import RoomCard from "../components/rooms/RoomCard.jsx";
+
+const PublicRoomCard = memo(RoomCard);
 
 export default function PublicRooms() {
     const navigate = useNavigate();
@@ -44,7 +46,7 @@ export default function PublicRooms() {
         return () => clearTimeout(timer);
     }, [fetchRooms]);
 
-    const handleJoin = async (room) => {
+    const handleJoin = useCallback(async (room) => {
         setJoining(room._id);
         setError("");
 
@@ -60,12 +62,18 @@ export default function PublicRooms() {
         } finally {
             setJoining(null);
         }
-    };
+    }, [navigate]);
+
+    const [query, setQuery] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => setQuery(search.toLowerCase()), 150);
+        return () => clearTimeout(timer);
+    }, [search]);
 
     const filteredRooms = rooms.filter(room =>
         `${room.name} ${room.language}`
             .toLowerCase()
-            .includes(search.toLowerCase())
+            .includes(query)
     );
 
     return (
@@ -136,7 +144,7 @@ export default function PublicRooms() {
                 <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
 
                     {filteredRooms.map(room => (
-                        <RoomCard
+                        <PublicRoomCard
                             key={room._id}
                             room={room}
                             onOpen={handleJoin}
