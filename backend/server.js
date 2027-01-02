@@ -84,7 +84,7 @@ const startServer = async () => {
 
         // Start HTTP Server
 
-        server.listen(PORT, () => {
+        server.listen(PORT, process.env.BIND_HOST, () => {
 
             console.log(`Server running on port ${PORT}`);
 

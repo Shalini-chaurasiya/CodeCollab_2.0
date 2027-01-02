@@ -20,6 +20,7 @@ test("production policy and reset windows",()=>{
         SESSION_SECRET:randomUUID(), MONGO_URI:"mongodb://localhost/test", GOOGLE_CLIENT_ID:"test",
         GOOGLE_CLIENT_SECRET:"test", GOOGLE_CALLBACK_URL:"https://app.example.invalid/callback"};
     validateProduction(env);
+    assert.throws(() => validateProduction({...env, COMPOSE_PROFILES:"local"}));
     assert.throws(()=>validateProduction({...env,SESSION_SECRET:env.JWT_SECRET}));
     assert.throws(()=>validateProduction({...env,CLIENT_URL:"http://app.example.invalid"}));
     process.env.RESET_PASSWORD_EXPIRES_IN="0";
@@ -41,6 +42,8 @@ test("HTTP request boundaries, origin, errors and throttling",async t=>{
     const post=(body,source=origin)=>fetch(url+"auth/login",{method:"POST",body,
         headers:{"Content-Type":"application/json",Origin:source}});
     const health=await fetch(url+"health");
+    assert.equal(health.status, 503);
+    assert.equal((await health.json()).mongo, "unavailable");
     assert.equal(health.headers.get("x-content-type-options"),"nosniff");
     assert.equal(health.headers.get("x-powered-by"),null);
     assert.equal((await fetch(url+"auth/me")).status,401);

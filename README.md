@@ -6,7 +6,7 @@ Install dependencies with `npm ci` in both backend and frontend. Configure backe
 
 Redis is off by default. With REDIS_ENABLED=false the backend ignores REDIS_URL and uses in-process presence. To enable it, set REDIS_ENABLED=true and configure REDIS_URL using a secret manager or an untracked environment file.
 
-- For local testing use redis://127.0.0.1:6379 or a literal IPv6 loopback address.
+- Production requires rediss:// even on loopback. For local testing set NODE_ENV=development or NODE_ENV=test and use redis://127.0.0.1:6379 or a literal IPv6 loopback address.
 - Remote endpoints require rediss:// with a trusted certificate. Never disable certificate verification. A public plaintext Redis Cloud endpoint cannot be used by this backend, even for development.
 - Use a private, trusted Redis service with Pub/Sub and pattern subscriptions. Set the same REDIS_PREFIX on all nodes in a deployment and different prefixes across environments. Redis database numbers do not isolate Pub/Sub.
 - Run **exactly one** primary (PRESENCE_ONLY=false). Route all application traffic, including editor sockets and REST, to it. Stop and drain it before starting a replacement. Ownership is enforced by deployment topology. There is no distributed writer lock or automatic failover.
@@ -16,7 +16,7 @@ The adapter exchanges room IDs, unique user IDs and membership refresh/end signa
 
 Yjs updates, selections, cursors and file invalidations stay local. MongoDB remains authoritative with per-file serialization and revision checks. Redis does not store document state.
 
-GET /api/health reports redis (disabled, ready or unavailable) and editor (local or disabled). Enabled Redis must connect and subscribe before startup. Connection loss triggers retries and HTTP 503 during disconnection. SIGINT and SIGTERM drain sockets and editor tasks and close Redis and MongoDB with a 15-second shutdown limit.
+GET /api/health reports mongo (ready or unavailable), redis (disabled, ready or unavailable) and editor (local or disabled). Enabled Redis must connect and subscribe before startup. Connection loss triggers retries and HTTP 503 during disconnection. SIGINT and SIGTERM drain sockets and editor tasks and close Redis and MongoDB with a 15-second shutdown limit.
 
 ## Verification
 
@@ -215,4 +215,6 @@ Set a strong independent METRICS_TOKEN to enable GET /api/metrics with a Bearer 
 
 With Node 24 and a disposable MongoDB for tests, install dependencies in both folders with npm ci. Run node --test tests/*.test.js from each folder and npm run build from frontend. CI adds an isolated Redis service and builds both container images. It does not publish images or deploy.
 
-Containers are optional. Compose reads backend/.env at runtime. Use a MongoDB address reachable from the container. Run docker compose up --build for a loopback-only preview on ports 5173 and 5000. For hosting, supply public VITE_API_URL (including /api) and VITE_SOCKET_URL build arguments, configure CLIENT_URL and OAuth callbacks, and terminate HTTPS with WebSocket forwarding. Keep credentials out of frontend build arguments.
+## Docker and AWS preparation
+
+See [DOCKER.md](DOCKER.md) for the isolated local stack, external databases, synthetic Linux CI checks and single-writer AWS rollout. Use a separate untracked .env.docker file. Only Nginx is published at http://localhost:5173. Docker Desktop is optional for native development.

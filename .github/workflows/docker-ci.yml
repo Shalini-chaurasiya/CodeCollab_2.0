@@ -1,0 +1,64 @@
+name: Docker CI
+on:
+  pull_request:
+  push:
+    branches: [main, "feature/**", "fix/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: collabci${{ github.run_id }}x${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare disposable configuration
+        run: |
+          umask 077
+          sed -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" \
+              -e "s/^SESSION_SECRET=.*/SESSION_SECRET=$(openssl rand -hex 32)/" \
+              -e 's/^NODE_ENV=.*/NODE_ENV=test/' \
+              -e 's/^EXECUTION_PROVIDER=.*/EXECUTION_PROVIDER=judge0/' \
+              .env.docker.example > .env.docker
+          docker compose --env-file .env.docker config --quiet
+          COMPOSE_PROFILES="" docker compose --env-file .env.docker config --quiet
+      - name: Build both images without publishing
+        run: docker compose --env-file .env.docker build --pull frontend backend
+      - name: Start and wait for all four services
+        run: |
+          docker compose --env-file .env.docker up -d --wait --wait-timeout 180
+          docker compose --env-file .env.docker exec -T frontend nginx -t
+          docker compose --env-file .env.docker exec -T backend node -e 'if (!process.getuid()) process.exit(1)'
+          docker compose --env-file .env.docker exec -T redis redis-cli ping | grep -qx PONG
+          docker compose --env-file .env.docker exec -T mongo mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)'
+      - name: Test published proxy and authenticated collaboration
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          node backend/scripts/dockerSmoke.mjs
+      - name: Exercise collaboration suites inside the disposable network
+        run: |
+          ns=$(docker compose --env-file .env.docker ps -q frontend)
+          docker run --rm --network "container:$ns" -e REDIS_TEST_PORT=6379 \
+            -v "$PWD/backend:/work/backend:ro" -v "$PWD/frontend:/work/frontend:ro" \
+            -w /work/backend node:24-bookworm-slim \
+            node --test tests/redis.test.js tests/scalability.test.js tests/socketPresence.test.js
+      - name: Show service status on failure
+        if: failure()
+        run: docker compose --env-file .env.docker ps -a
+      - name: Remove disposable containers and volumes
+        if: always()
+        run: docker compose --env-file .env.docker down --volumes --remove-orphans
