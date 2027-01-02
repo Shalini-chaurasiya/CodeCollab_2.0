@@ -780,11 +780,12 @@ function Sheet({
         socket?.on("board:cursor", cursor);
         const timer = setInterval(
             () =>
-                move((old) =>
-                    Object.fromEntries(
-                        Object.entries(old).filter(([, p]) => Date.now() - p.at < 2500),
-                    ),
-                ),
+                move((old) => {
+                    const now = Date.now();
+                    const entries = Object.entries(old);
+                    const live = entries.filter(([, p]) => now - p.at < 2500);
+                    return live.length === entries.length ? old : Object.fromEntries(live);
+                }),
             1000,
         );
         return () => {
@@ -793,17 +794,25 @@ function Sheet({
         };
     }, [socket, room, page]);
 
+    const redraw = useRef(null);
+    const clearInk = useRef(null);
+    useEffect(() => () => clearTimeout(clearInk.current), [page, room, socket]);
     useEffect(() => {
+        const overlays = new Map(extra.map(e => [e.row._id, e]));
         const visible = items
             .filter((i) => i._id !== editingId)
             .map((i) => (preview && i._id === selected ? { ...i, data: preview } : i));
         render(
             canvas.current,
-            [...visible.map((i) => extra.find((e) => e.row._id === i._id) || i), ...pending],
+            [...visible.map((i) => overlays.get(i._id) || i), ...pending],
             stroke.current,
             paper,
             img,
         );
+        return () => {
+            cancelAnimationFrame(redraw.current);
+            redraw.current = null;
+        };
     }, [items, paper, pending, img, editingId, preview, selected, extra]);
     function point(e) {
         const rect = canvas.current.getBoundingClientRect();
@@ -883,7 +892,13 @@ function Sheet({
             if (pts.length >= 1000) stroke.current.points = pts.filter((_, i) => i % 2 === 0);
             stroke.current.points.push(p);
         } else pts[1] = p;
-        render(canvas.current, [...items, ...pending], stroke.current, paper, img);
+        if (redraw.current === null) {
+            redraw.current = requestAnimationFrame(() => {
+                redraw.current = null;
+                if (canvas.current && stroke.current)
+                    render(canvas.current, [...items, ...pending], stroke.current, paper, img);
+            });
+        }
     }
     const blocked = busy || pending.length > 0 || !!draft || !!carry;
     return (
@@ -1395,6 +1410,7 @@ function Sheet({
                             }
                             e.currentTarget.setPointerCapture(e.pointerId);
                             const p = point(e);
+                            clearTimeout(clearInk.current);
                             stroke.current = {
                                 page,
                                 width,
@@ -1433,7 +1449,7 @@ function Sheet({
                             const item = stroke.current;
                             stroke.current = null;
                             if (["draw", "highlight"].includes(item.type))
-                                setTimeout(() => {
+                                clearInk.current = setTimeout(() => {
                                     if (!stroke.current && socket?.connected)
                                         socket.volatile.emit("board:live", { roomId: room, page });
                                 }, 110);

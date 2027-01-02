@@ -198,7 +198,7 @@ export const getMyRooms = async (req, res) => {
                 { participants: userId }
             ]
         })
-        .select("+roomCode")
+        .select("+roomCode -activity -writers -writeRequests -blocked")
         .sort({ updatedAt: -1 });
 
         return res.status(200).json({
@@ -237,7 +237,8 @@ export const getPublicRooms = async (req, res) => {
             "name language visibility participants videoEnabled status createdAt"
         )
         .sort({ createdAt: -1 })
-        .limit(100);
+        .limit(100)
+        .lean();
 
         return res.status(200).json({
             success: true,
@@ -247,8 +248,8 @@ export const getPublicRooms = async (req, res) => {
                 name: room.name,
                 language: room.language,
                 visibility: room.visibility,
-                participantCount: room.participants.length,
-                videoEnabled: room.videoEnabled,
+                participantCount: room.participants?.length ?? 0,
+                videoEnabled: room.videoEnabled ?? true,
                 status: room.status,
                 createdAt: room.createdAt
             }))

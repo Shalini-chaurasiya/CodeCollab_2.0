@@ -1,3 +1,4 @@
+import './monacoWorkers';
 import { useState, useRef, useEffect } from "react";
 import * as monaco from "monaco-editor";
 import { Clock, Bookmark, RotateCcw, RefreshCw } from "lucide-react";

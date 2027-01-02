@@ -1,22 +1,7 @@
+import './monacoWorkers';
 import { bindSharedFile, bindCursors } from "../../services/sharedEditor";
 import { useLayoutEffect, useRef } from "react";
 import * as monaco from "monaco-editor";
-import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
-import JsonWorker from "monaco-editor/language/json/json.worker.js?worker";
-import CssWorker from "monaco-editor/language/css/css.worker.js?worker";
-import HtmlWorker from "monaco-editor/language/html/html.worker.js?worker";
-import TypeScriptWorker from "monaco-editor/language/typescript/ts.worker.js?worker";
-
-self.MonacoEnvironment = {
-    getWorker(_, label) {
-        if (label === "json") return new JsonWorker();
-        if (["css", "scss", "less"].includes(label)) return new CssWorker();
-        if (["html", "handlebars", "razor"].includes(label)) return new HtmlWorker();
-        if (["typescript", "javascript"].includes(label)) return new TypeScriptWorker();
-        return new EditorWorker();
-    },
-};
-
 export default function CodeEditor({
     file,
     roomId,
@@ -119,7 +104,10 @@ export default function CodeEditor({
                 markers.dispose();
             }
             if (editor.getModel()) {
+                // Bound inactive view metadata without evicting models or document data.
+                states.delete(path);
                 states.set(path, editor.saveViewState());
+                if (states.size > 100) states.delete(states.keys().next().value);
                 editor.setModel(null);
             }
             if (!model.isAttachedToEditor()) model.dispose();

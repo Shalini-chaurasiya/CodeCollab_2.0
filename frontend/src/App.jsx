@@ -1,6 +1,7 @@
-import Invitations from "./pages/Invitations";
-import Activity from "./pages/Activity";
-import {NotificationCenter} from "./components/Inbox";
+import { lazy, Suspense } from "react";
+const Invitations = lazy(() => import("./pages/Invitations"));
+const Activity = lazy(() => import("./pages/Activity"));
+const NotificationCenter = lazy(() => import("./components/Inbox").then(m => ({ default: m.NotificationCenter })));
 import SocketProvider from "./context/SocketContext";
 import {
     BrowserRouter,
@@ -23,41 +24,41 @@ import { getAuthRedirect } from "./utils/authRedirect.js";
 
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
-import DashboardLayout from "./layouts/DashboardLayout.jsx";
+const DashboardLayout = lazy(() => import("./layouts/DashboardLayout.jsx"));
 
 
 // Public Pages
 
 import Home from "./pages/Home.jsx";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
-import ForgotPassword from "./pages/ForgotPassword.jsx";
-import ResetPassword from "./pages/ResetPassword.jsx";
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Register = lazy(() => import("./pages/Register.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 
 
 // Dashboard
 
-import Dashboard from "./pages/Dashboard.jsx";
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
 
 
 // Project Management
 
-import Projects from "./pages/Projects.jsx";
-import SharedProjects from "./pages/SharedProjects.jsx";
-import ProjectDetails from "./pages/ProjectDetails.jsx";
+const Projects = lazy(() => import("./pages/Projects.jsx"));
+const SharedProjects = lazy(() => import("./pages/SharedProjects.jsx"));
+const ProjectDetails = lazy(() => import("./pages/ProjectDetails.jsx"));
 
 
 // Room Management
 
-import Rooms from "./pages/Rooms.jsx";
-import PublicRooms from "./pages/PublicRooms.jsx";
-import RoomDetails from "./pages/RoomDetails.jsx";
-import JoinRoom from "./pages/JoinRoom.jsx";
+const Rooms = lazy(() => import("./pages/Rooms.jsx"));
+const PublicRooms = lazy(() => import("./pages/PublicRooms.jsx"));
+const RoomDetails = lazy(() => import("./pages/RoomDetails.jsx"));
+const JoinRoom = lazy(() => import("./pages/JoinRoom.jsx"));
 
 
 // Collaborative Coding Workspace
 
-import Workspace from "./pages/Workspace.jsx";
+const Workspace = lazy(() => import("./pages/Workspace.jsx"));
 
 
 // Public Route
@@ -96,8 +97,8 @@ function PublicRoute({ children }) {
 }
 
 
-import AccountSettings from "./pages/Settings";
-import Profile from "./pages/Profile";
+const AccountSettings = lazy(() => import("./pages/Settings"));
+const Profile = lazy(() => import("./pages/Profile"));
 
 
 // Main Application
@@ -112,6 +113,7 @@ export default function App() {
                 <AuthProvider>
                     <SocketProvider>
 
+                        <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center bg-[#080b16] text-white">Loading?</div>}>
                         <Routes>
 
                             <Route path="/u/:username" element={<Profile />} />
@@ -267,6 +269,7 @@ export default function App() {
                             />
 
                         </Routes>
+                        </Suspense>
 
                     </SocketProvider>
                 </AuthProvider>

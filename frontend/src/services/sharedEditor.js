@@ -203,16 +203,11 @@ export function bindCursors(socket, editor, roomId, fileId, epoch) {
     }
     function receive(msg) {
         if (msg.roomId !== roomId || msg.fileId !== fileId || msg.epoch !== epoch) return;
-        clear(msg.peer);
-        if (msg.clear) return;
+        if (msg.clear) return clear(msg.peer);
         const { anchor, head, name, userId, peer } = msg;
         const colorIndex = parseInt(userId.slice(-6), 16) % palette.length;
         const color = palette[colorIndex];
-        const node = document.createElement("span");
-        node.className = "peer-label";
-        node.style.backgroundColor = color;
-        node.textContent = name;
-        const decorations = editor.createDecorationsCollection([
+        const ranges = [
             {
                 range: range(model, Math.min(anchor, head), Math.max(anchor, head)),
                 options: { className: "peer-selection-" + colorIndex },
@@ -224,7 +219,22 @@ export function bindCursors(socket, editor, roomId, fileId, epoch) {
                     showIfCollapsed: true,
                 },
             },
-        ]);
+        ];
+        const existing = peers.get(peer);
+        if (existing && existing.userId === userId) {
+            clearTimeout(existing.timer);
+            existing.widget.getDomNode().textContent = name;
+            existing.decorations.set(ranges);
+            editor.layoutContentWidget(existing.widget);
+            existing.timer = setTimeout(() => clear(peer), 15000);
+            return;
+        }
+        clear(peer);
+        const node = document.createElement("span");
+        node.className = "peer-label";
+        node.style.backgroundColor = color;
+        node.textContent = name;
+        const decorations = editor.createDecorationsCollection(ranges);
         const widget = {
             getId: () => "peer-" + peer,
             getDomNode: () => node,
@@ -237,7 +247,7 @@ export function bindCursors(socket, editor, roomId, fileId, epoch) {
             }),
         };
         editor.addContentWidget(widget);
-        peers.set(peer, { decorations, widget, timer: setTimeout(() => clear(peer), 15000) });
+        peers.set(peer, { userId, decorations, widget, timer: setTimeout(() => clear(peer), 15000) });
     }
     socket.on("editor:cursor", receive);
     queue();

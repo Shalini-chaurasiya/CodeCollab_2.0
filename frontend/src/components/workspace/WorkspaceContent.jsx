@@ -1,4 +1,5 @@
-import Board from "./Board";
+import lazyPanel from "./lazyPanel";
+const Board = lazyPanel(() => import("./Board"));
 import {Invitation} from "./BoardLive";
 import useStudio from "./useStudio";
 import "./studio.css";
@@ -8,10 +9,10 @@ import "./explorer.css";
 import useActivity from "../../hooks/useActivity";
 import { Undo2, Redo2 } from "lucide-react";
 import VideoCallContext from "../../context/VideoCallContext";
-import VideoCallPanel from "../video/VideoCallPanel";
+const VideoCallPanel = lazyPanel(() => import("../video/VideoCallPanel"));
 import CallAudio from "../video/CallAudio";
 import useWebRTC from "../../hooks/useWebRTC";
-import ChatPanel from "../chat/ChatPanel";
+const ChatPanel = lazyPanel(() => import("../chat/ChatPanel"));
 import useChat from "../../hooks/useChat";
 import api from "../../services/api";
 import useSocket from "../../hooks/useSocket";
@@ -34,7 +35,7 @@ import {
 import useWorkspaceFiles from "../../hooks/useWorkspaceFiles";
 import { normalizeLanguage, getFileLanguage } from "../../utils/languageConfig";
 import ShareRoomModal from "../rooms/ShareRoomModal";
-import CodeEditor from "./CodeEditor";
+const CodeEditor = lazyPanel(() => import("./CodeEditor"));
 import WorkspaceNavbar from "./WorkspaceNavbar";
 import FileExplorer from "./FileExplorer";
 import FileTabs from "./FileTabs";

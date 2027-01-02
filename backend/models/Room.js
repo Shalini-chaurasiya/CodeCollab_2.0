@@ -88,7 +88,7 @@ const roomSchema = new mongoose.Schema(
 
 roomSchema.index({ host: 1, status: 1 });
 roomSchema.index({ participants: 1, updatedAt: -1 });
-roomSchema.index({ visibility: 1, status: 1 });
+roomSchema.index({ visibility: 1, status: 1, createdAt: -1 });
 
 const Room = mongoose.model("Room", roomSchema);
 
