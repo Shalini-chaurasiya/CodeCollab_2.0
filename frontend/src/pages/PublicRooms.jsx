@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -20,7 +20,7 @@ export default function PublicRooms() {
     const [joining, setJoining] = useState(null);
     const [error, setError] = useState("");
 
-    const fetchRooms = async () => {
+    const fetchRooms = useCallback(async () => {
         setLoading(true);
         setError("");
 
@@ -37,11 +37,12 @@ export default function PublicRooms() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchRooms();
-    }, []);
+        const timer = setTimeout(fetchRooms, 0);
+        return () => clearTimeout(timer);
+    }, [fetchRooms]);
 
     const handleJoin = async (room) => {
         setJoining(room._id);

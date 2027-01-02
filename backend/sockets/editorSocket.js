@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { randomUUID } from "node:crypto";
+import {roomAccess} from "../services/roomAccess.js";
 import Room from "../models/Room.js";
 import { interval, capture, automatic, readFile } from "../services/versionService.js";
 import File from "../models/File.js";
@@ -169,10 +170,8 @@ export default function editorSockets(io) {
                     if (!active() || !(await checkSession(socket))) return fail("DENIED");
                     const user = socket.data.user.id;
                     const authorized = await Room.exists({
-                        _id: roomId,
+                        ...roomAccess(roomId,user,action === "update"),
                         status: "active",
-                        ...(action === "update" ? { viewers: { $ne: user } } : {}),
-                        $or: [{ host: user }, { participants: user }],
                     });
                     if (!authorized || !active()) return fail("DENIED");
                     const file = await File.findOne({

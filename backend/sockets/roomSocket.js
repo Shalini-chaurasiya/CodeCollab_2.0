@@ -14,9 +14,9 @@ export default function roomSockets(io, redis) {
     async function roster(roomId) {
         if (reads.has(roomId)) return reads.get(roomId);
         const query = (async () => {
-            const room = await Room.findById(roomId).select("host status participants viewers coHosts").lean();
+            const room = await Room.findById(roomId).select("host status participants viewers coHosts blocked").lean();
             if (!room) return null;
-            const people = await User.find({ _id: { $in: [room.host, ...room.participants] } })
+            const people = await User.find({ _id: { $in: [room.host, ...room.participants].filter(id=>!room.blocked?.some(value=>String(value)===String(id))) } })
                 .select("_id name avatar")
                 .lean();
             return {

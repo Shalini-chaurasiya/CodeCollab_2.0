@@ -62,8 +62,23 @@ export default function attachSockets(server, app, redis, presenceOnly = false) 
     };
     io.use(socketAuth);
     io.on("connection", (socket) => {
+        const channel = "inbox:"+socket.data.user.id;
+        if ((io.sockets.adapter.rooms.get(channel)?.size ?? 0) >= 12) {
+            socket.disconnect(true);
+            return;
+        }
         socket.join("inbox:"+socket.data.user.id);
         rooms.register(socket);
+        socket.use(async ([event],next)=>{
+            if (!String(event).startsWith("board:")) return next();
+            const {roomId,user}=socket.data;
+            if (!roomId || presenceOnly) return;
+            try {
+                const allowed=await BoardRoom.exists({_id:roomId,status:"active",blocked:{$ne:user.id},
+                    $or:[{host:user.id},{participants:user.id}]});
+                if (allowed && socket.connected && socket.data.roomId===roomId) next();
+            } catch { /* Drop ephemeral previews if membership cannot be verified. */ }
+        });
         let lastCursor=0,lastInk=0;
 socket.on("board:live",async data=>{
  const roomId=socket.data.roomId,id=socket.data.user.id;

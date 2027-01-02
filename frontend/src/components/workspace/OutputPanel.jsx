@@ -73,7 +73,7 @@ function Confirmation({ run, disabled, input, changeInput }) {
         <Dialog title="Confirm execution" close={() => run.prompt(null)}>
             <div className="stack">
                 <p>
-                    Send the captured {req.name} source and {req.cases.length} input(s) to{" "}
+                    Do not submit secrets or confidential code. Send the captured {req.name} source and {req.cases.length} input(s) to{" "}
                     {req.host} for {names[req.language]} execution? Results and diagnostics are
                     saved to your private history by default.
                 </p>

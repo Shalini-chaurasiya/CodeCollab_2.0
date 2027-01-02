@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import jwt from "jsonwebtoken";
 
 const generateToken = (res, user, authenticatedAt = Date.now()) => {
@@ -5,7 +6,7 @@ const generateToken = (res, user, authenticatedAt = Date.now()) => {
         { id: user._id, version: user.sessionVersion ?? 0, authTime: Math.floor(authenticatedAt/1000) },
         process.env.JWT_SECRET,
         {
-            expiresIn: "7d"
+            algorithm: "HS256", jwtid: randomUUID(), expiresIn: "7d"
         }
     );
 

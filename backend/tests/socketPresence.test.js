@@ -233,6 +233,13 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
                 text.insert(0, index ? "B" : "A");
                 return delta;
             });
+            await Room.updateOne({_id:roomId},{$set:{teaching:true,writers:[]}});
+            try {
+                assert.equal((await write(b,second.epoch,updates[1])).code,"DENIED");
+                assert.equal((await rest("rooms/"+roomId+"/files","POST",memberToken)).status,403);
+            } finally {
+                await Room.updateOne({_id:roomId},{$set:{teaching:false}});
+            }
             const ready=Promise.withResolvers(),release=Promise.withResolvers();
             const provider=createServer(async(req,res)=>{
                 if(req.url==="/languages")return res.end(JSON.stringify([{id:175,name:"JavaScript (Node.js)"}]));
@@ -446,10 +453,13 @@ test("authenticated workspace presence", { timeout: 45000 }, async (t) => {
         const expired = event(short, "disconnect");
         await join(short);
         await expired;
+        const otherSession = token(member);
         const loggedOut = event(b, "disconnect");
         const gone = event(a, "room:presence", (p) => p.count === 1);
         assert.equal((await rest("auth/logout", "POST", memberToken)).status, 200);
         await loggedOut;
+        assert.equal((await rest("auth/me","GET",otherSession)).status,200);
+        assert.equal((await rest("auth/me","GET",memberToken)).status,401);
         await gone;
         const invalid = event(pending, "disconnect");
         await User.updateOne({ _id: outsider._id }, { $inc: { sessionVersion: 1 } });

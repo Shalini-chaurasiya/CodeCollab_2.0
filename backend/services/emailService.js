@@ -1,3 +1,4 @@
+import {resetMinutes} from "../utils/generateResetToken.js";
 import transporter from "../config/mail.js";
 
 export const sendResetPasswordEmail = async (
@@ -9,7 +10,7 @@ export const sendResetPasswordEmail = async (
         `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
 
     const expiresIn =
-        process.env.RESET_PASSWORD_EXPIRES_IN || 15;
+        resetMinutes();
 
     await transporter.sendMail({
 

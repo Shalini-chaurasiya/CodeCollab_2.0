@@ -70,7 +70,7 @@ export const createProject = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Create project error:", error.message);
+        console.error("Create project error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -100,7 +100,7 @@ export const getMyProjects = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Get projects error:", error.message);
+        console.error("Get projects error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -131,7 +131,7 @@ export const getSharedProjects = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Shared projects error:", error.message);
+        console.error("Shared projects error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -179,7 +179,7 @@ export const getProjectById = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Get project error:", error.message);
+        console.error("Get project error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -283,7 +283,7 @@ export const updateProject = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Update project error:", error.message);
+        console.error("Update project error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -326,7 +326,7 @@ export const deleteProject = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Delete project error:", error.message);
+        console.error("Delete project error:", error.name);
 
         return res.status(500).json({
             success: false,

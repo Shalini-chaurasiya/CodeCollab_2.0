@@ -32,10 +32,7 @@ export default function EditorPreview() {
     const reducedMotion = useReducedMotion();
 
     useEffect(() => {
-        if (reducedMotion) {
-            setText(code);
-            return;
-        }
+        if (reducedMotion) return;
 
         let index = 0;
 
@@ -133,7 +130,7 @@ export default function EditorPreview() {
 
                         <div className="overflow-x-auto p-5 text-left">
                             <pre className="min-h-[300px] font-mono text-xs leading-7 text-violet-300 sm:text-sm">
-                                {text}
+                                {reducedMotion ? code : text}
 
                                 <span className="animate-pulse text-white">
                                     |

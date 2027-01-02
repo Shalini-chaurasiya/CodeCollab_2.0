@@ -8,8 +8,8 @@ export function requireChat(ok, status = 400) {
 const valid = (id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id);
 export async function authorize(room, user, active = false) {
     requireChat(valid(room));
-    const data = await Room.findOne({ _id: room, $or: [{ host: user }, { participants: user }] })
-        .select("name status host participants viewers coHosts")
+    const data = await Room.findOne({ _id: room, blocked:{$ne:user}, $or: [{ host: user }, { participants: user }] })
+        .select("name status host participants viewers coHosts blocked")
         .lean();
     requireChat(data, 403);
     requireChat(!active || data.status === "active", 409);

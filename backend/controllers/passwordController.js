@@ -105,7 +105,7 @@ export const forgotPassword = async (req, res) => {
 
         console.error(
             "Forgot password error:",
-            error.message
+            error.name
         );
 
         return res.status(500).json({
@@ -235,7 +235,7 @@ export const resetPassword = async (req, res) => {
 
         console.error(
             "Reset password error:",
-            error.message
+            error.name
         );
 
         return res.status(500).json({

@@ -172,7 +172,7 @@ export const createRoom = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Create room error:", error.message);
+        console.error("Create room error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -211,7 +211,7 @@ export const getMyRooms = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Get rooms error:", error.message);
+        console.error("Get rooms error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -256,7 +256,7 @@ export const getPublicRooms = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Public rooms error:", error.message);
+        console.error("Public rooms error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -313,7 +313,7 @@ export const getRoomById = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Get room error:", error.message);
+        console.error("Get room error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -450,7 +450,7 @@ export const joinRoom = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Join room error:", error.message);
+        console.error("Join room error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -514,7 +514,7 @@ export const joinPublicRoom = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Public join error:", error.message);
+        console.error("Public join error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -560,7 +560,7 @@ export const getJoinRequests = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Join requests error:", error.message);
+        console.error("Join requests error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -628,7 +628,7 @@ export const approveJoinRequest = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Approve request error:", error.message);
+        console.error("Approve request error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -691,7 +691,7 @@ export const rejectJoinRequest = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Reject request error:", error.message);
+        console.error("Reject request error:", error.name);
 
         return res.status(500).json({
             success: false,
@@ -752,7 +752,7 @@ export const endRoom = async (req, res) => {
 
     } catch (error) {
 
-        console.error("End room error:", error.message);
+        console.error("End room error:", error.name);
 
         return res.status(500).json({
             success: false,

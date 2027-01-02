@@ -1,4 +1,5 @@
 import "dotenv/config";
+import {validateProduction} from "./config/security.js";
 import attachSockets from "./sockets/index.js";
 import http from "http";
 import mongoose from "mongoose";
@@ -28,6 +29,7 @@ const startServer = async () => {
 
     try {
 
+        validateProduction(process.env);
         if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "your_actual_generated_secret") {
             if (process.env.NODE_ENV === "production") throw new Error("Configure a private JWT_SECRET before starting production.");
             console.warn("JWT_SECRET is missing or a placeholder. Set a private signing key before sharing this server.");
@@ -100,7 +102,7 @@ const startServer = async () => {
 
 server.on("error", (error) => {
 
-    console.error("HTTP server error:", error.message);
+    console.error("HTTP server error:", error.name);
 
     process.exit(1);
 });

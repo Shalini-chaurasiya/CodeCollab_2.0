@@ -1,3 +1,4 @@
+import {validSlide} from "../services/slideImage.js";
 import {activity} from "../services/activityService.js";
 import {notify,announce} from "../services/notificationService.js";
 import {ownershipWrite} from "../middleware/ownership.js";
@@ -41,7 +42,7 @@ router.use(async (req, res, next) => {
     const { roomId } = req.params;
     check(mongoose.isObjectIdOrHexString(roomId));
     const user = req.user._id;
-    const room = await Room.findOne({ _id: roomId, $or: [{ host: user }, { participants: user }] });
+    const room = await Room.findOne({ _id: roomId, blocked:{$ne:user}, $or: [{ host: user }, { participants: user }] });
     check(room, "Access denied", 403);
     const host = same(room.host, user);
     const manager = host || room.coHosts.includes(user);
@@ -202,7 +203,12 @@ router.post("/teaching", async (req, res) => {
             } else update = { $pull: { writers: target, writeRequests: target } };
         }
     }
-    const result=await Room.updateOne({ _id: room._id, status: "active" }, update);
+    const result=await Room.updateOne({
+        _id: room._id, status: "active", blocked:{$ne:user},
+        ...(action==="request" ? {participants:user, teaching:true, viewers:{$ne:user}} :
+            {$or:[{host:user},{coHosts:user,participants:user}]})
+    }, update);
+    check(result.matchedCount,"Room permissions changed",403);
     if(result.modifiedCount && ["open","restrict"].includes(action)){
         await activity(user,"Lecture",action==="restrict"?"Started lecture":"Opened collaborative editing",{room});
         if(action==="restrict"&&!room.teaching)await announce(room,user,"lecture","Live lecture started");
@@ -234,9 +240,7 @@ router
         if (image === "") await Slide.deleteOne(filter);
         else {
             check(
-                typeof image === "string" &&
-                    image.length <= 460000 &&
-                    /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image),
+                await validSlide(image),
                 "Invalid or oversized slide",
             );
             await Slide.updateOne(filter, { $set: { image } }, { upsert: true });

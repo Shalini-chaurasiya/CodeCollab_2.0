@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
     UserPlus,
@@ -16,7 +16,7 @@ export default function JoinRequests({ roomId, onUpdated }) {
     const [processing, setProcessing] = useState(null);
     const [error, setError] = useState("");
 
-    const fetchRequests = async () => {
+    const fetchRequests = useCallback(async () => {
         setLoading(true);
         setError("");
 
@@ -33,11 +33,12 @@ export default function JoinRequests({ roomId, onUpdated }) {
         } finally {
             setLoading(false);
         }
-    };
+    }, [roomId]);
 
     useEffect(() => {
-        fetchRequests();
-    }, [roomId]);
+        const timer = setTimeout(fetchRequests, 0);
+        return () => clearTimeout(timer);
+    }, [fetchRequests]);
 
     const handleRequest = async (userId, approve) => {
         setProcessing(userId);
